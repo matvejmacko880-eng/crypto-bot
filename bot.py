@@ -14,7 +14,7 @@ import requests
 TG_TOKEN = os.environ["TELEGRAM_TOKEN"]
 CHAT_ID = os.environ["CHAT_ID"]
 GROQ_KEY = os.environ["GROQ_API_KEY"]
-MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
+_model = os.environ.get("GROQ_MODEL", "").strip()  # пусто = выбрать автоматически
 MAX_PER_RUN = 8  # чтобы не упереться в лимиты бесплатного тарифа
 
 FEEDS = [
@@ -40,22 +40,48 @@ PROMPT = """Ты крипто-аналитик. По новости опреде
 Текст: %s"""
 
 
-def analyze(title: str, text: str) -> dict:
-    """Сюда подставляется любая модель. Должна вернуть dict как в PROMPT."""
-    r = requests.post(
-        "https://api.groq.com/openai/v1/chat/completions",
+def pick_model() -> str:
+    """Берёт из списка Groq подходящую рабочую модель, чтобы не зависеть от устаревших названий."""
+    global _model
+    if _model:
+        return _model
+    r = requests.get(
+        "https://api.groq.com/openai/v1/models",
         headers={"Authorization": f"Bearer {GROQ_KEY}"},
-        json={
-            "model": MODEL,
-            "messages": [{"role": "user", "content": PROMPT % (title, text[:1500])}],
-            "response_format": {"type": "json_object"},
-            "temperature": 0.2,
-        },
-        timeout=60,
+        timeout=30,
     )
     r.raise_for_status()
+    ids = [m["id"] for m in r.json().get("data", []) if m.get("active", True)]
+    bad = ("whisper", "guard", "tts", "orpheus", "playai", "embed", "safeguard", "distil")
+    ids = [i for i in ids if not any(b in i.lower() for b in bad)]
+    for key in ("llama-3.3-70b", "llama-3.1-70b", "gpt-oss-120b", "gpt-oss-20b", "llama", "qwen"):
+        for i in ids:
+            if key in i.lower():
+                _model = i
+                return _model
+    _model = ids[0]
+    return _model
+
+
+def analyze(title: str, text: str) -> dict:
+    """Сюда подставляется любая модель. Должна вернуть dict как в PROMPT."""
+    url = "https://api.groq.com/openai/v1/chat/completions"
+    headers = {"Authorization": f"Bearer {GROQ_KEY}"}
+    body = {
+        "model": pick_model(),
+        "messages": [{"role": "user", "content": PROMPT % (title, text[:1500])}],
+        "response_format": {"type": "json_object"},
+        "temperature": 0.2,
+    }
+    r = requests.post(url, headers=headers, json=body, timeout=60)
+    if r.status_code == 400:  # некоторые модели не умеют JSON-режим
+        body.pop("response_format")
+        r = requests.post(url, headers=headers, json=body, timeout=60)
+    if not r.ok:
+        raise RuntimeError(f"Groq {r.status_code} (модель {body['model']}): {r.text[:150]}")
     raw = r.json()["choices"][0]["message"]["content"]
-    return json.loads(re.sub(r"```json|```", "", raw).strip())
+    m = re.search(r"\{.*\}", raw, re.S)
+    return json.loads(m.group(0))
 
 
 def send(text: str):
@@ -138,6 +164,7 @@ def main():
         report = ["🔎 Проверка завершена"] + stats + [
             f"Новых новостей: {len(new)}, разобрано до лимита: {min(len(new), MAX_PER_RUN)}",
             f"Важных для рынка: {relevant_cnt}, отправлено: {sent}",
+            f"Модель: {_model or 'не выбрана'}",
         ]
         if last_err:
             report.append(f"⚠️ Ошибка модели: {last_err}")
@@ -145,4 +172,3 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
