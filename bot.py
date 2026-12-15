@@ -25,6 +25,8 @@ FEEDS = [
 ]
 
 STATE = Path("state.json")
+UA = "Mozilla/5.0 (compatible; CryptoNewsBot/1.0)"
+MANUAL = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
 
 PROMPT = """Ты крипто-аналитик. По новости определи, какие монеты она может
 сдвинуть в цене в ближайшие часы/дни. Ответь ТОЛЬКО JSON без markdown:
@@ -90,13 +92,15 @@ def main():
     state = json.loads(STATE.read_text()) if STATE.exists() else {"init": False, "seen": []}
     seen = set(state["seen"])
 
-    new, ids = [], set()
+    new, ids, stats = [], set(), []
     for url in FEEDS:
+        host = url.split("/")[2]
         try:
-            feed = feedparser.parse(url)
+            feed = feedparser.parse(url, agent=UA)
         except Exception as e:
-            print("feed error", url, e)
+            stats.append(f"{host}: ошибка {e}")
             continue
+        stats.append(f"{host}: HTTP {feed.get('status', '?')}, записей {len(feed.entries)}")
         for e in feed.entries[:15]:
             uid = e.get("id") or e.link
             if uid not in seen and uid not in ids:
@@ -111,12 +115,16 @@ def main():
         send("✅ Бот запущен. Новые крипто-новости будут приходить сюда.")
         return
 
+    sent, relevant_cnt, last_err = 0, 0, ""
     for uid, e in new[:MAX_PER_RUN]:
         try:
             a = analyze(e.title, e.get("summary", ""))
             if a.get("relevant") and a.get("coins"):
+                relevant_cnt += 1
                 send(format_msg(e, a))
+                sent += 1
         except Exception as ex:
+            last_err = str(ex)[:200]
             print("stop, error:", ex)  # например, лимит: попробуем в следующий раз
             break
         state["seen"].append(uid)
@@ -125,6 +133,15 @@ def main():
     # новости, которые не успели обработать, не помечаем: их заберёт следующий запуск
     state["seen"] = state["seen"][-2000:]
     STATE.write_text(json.dumps(state))
+
+    if MANUAL:  # при ручном запуске присылаем отчёт, чтобы не лезть в логи
+        report = ["🔎 Проверка завершена"] + stats + [
+            f"Новых новостей: {len(new)}, разобрано до лимита: {min(len(new), MAX_PER_RUN)}",
+            f"Важных для рынка: {relevant_cnt}, отправлено: {sent}",
+        ]
+        if last_err:
+            report.append(f"⚠️ Ошибка модели: {last_err}")
+        send(html.escape("\n".join(report)))
 
 
 if __name__ == "__main__":
