@@ -171,4 +171,4 @@ def main():
         send(html.escape("\n".join(report)))
 
 
-if __name__ == "__main__":
+main()
