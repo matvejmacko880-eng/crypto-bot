@@ -1,11 +1,13 @@
 """Бесплатная версия: запускается GitHub Actions раз в ~10 минут, сама ничего не хранит.
 Анализ новостей делает Groq (бесплатный тариф). Чтобы перейти на платный Claude,
 замени только функцию analyze() ниже, остальное менять не нужно."""
+import calendar
 import html
 import json
 import os
 import re
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import feedparser
@@ -17,6 +19,27 @@ GROQ_KEY = os.environ["GROQ_API_KEY"]
 _model = os.environ.get("GROQ_MODEL", "").strip()  # пусто = выбрать автоматически
 MAX_PER_RUN = 8  # чтобы не упереться в лимиты бесплатного тарифа
 
+# ---------- НАСТРОЙКИ ФИЛЬТРОВ (меняй здесь) ----------
+WATCHLIST = []  # только эти монеты, например ["BTC", "ETH", "SOL"]. Пусто = любые
+IGNORE = {"USDT", "USDC", "DAI", "FDUSD", "TUSD", "USDE", "PYUSD"}  # монеты, которые не показывать
+MIN_CONFIDENCE = "medium"  # "low" = всё, "medium" = средняя и высокая, "high" = только высокая
+SKIP_NEUTRAL = True  # не показывать монеты со стрелкой «→» (без влияния на цену)
+# ------------------------------------------------------
+
+CG = "https://api.coingecko.com/api/v3"
+KNOWN_IDS = {
+    "BTC": "bitcoin", "ETH": "ethereum", "SOL": "solana", "BNB": "binancecoin",
+    "XRP": "ripple", "ADA": "cardano", "DOGE": "dogecoin", "TRX": "tron",
+    "AVAX": "avalanche-2", "LINK": "chainlink", "DOT": "polkadot", "LTC": "litecoin",
+    "TON": "the-open-network", "SHIB": "shiba-inu", "BCH": "bitcoin-cash",
+    "NEAR": "near", "UNI": "uniswap", "ATOM": "cosmos", "XLM": "stellar",
+    "ETC": "ethereum-classic", "HBAR": "hedera-hashgraph", "APT": "aptos",
+    "ARB": "arbitrum", "OP": "optimism", "SUI": "sui", "PEPE": "pepe",
+    "LDO": "lido-dao", "AAVE": "aave", "MKR": "maker", "CRV": "curve-dao-token",
+}
+CONF = {"low": 1, "medium": 2, "high": 3}
+_ids = dict(KNOWN_IDS)
+
 FEEDS = [
     "https://cointelegraph.com/rss",
     "https://www.coindesk.com/arc/outboundfeeds/rss/",
@@ -25,6 +48,8 @@ FEEDS = [
 ]
 
 STATE = Path("state.json")
+NEWS_FILE = Path("docs/news.json")  # история всех новостей для веб-страницы
+KEEP_NEWS = 500
 UA = "Mozilla/5.0 (compatible; CryptoNewsBot/1.0)"
 MANUAL = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
 
@@ -84,6 +109,130 @@ def analyze(title: str, text: str) -> dict:
     return json.loads(m.group(0))
 
 
+def filter_coins(coins: list) -> list:
+    """Оставляет только монеты, подходящие под настройки фильтров."""
+    res = []
+    for c in coins:
+        t = str(c.get("ticker", "")).upper().strip().lstrip("$")
+        if not t:
+            continue
+        c["ticker"] = t
+        if t in IGNORE:
+            continue
+        if WATCHLIST and t not in WATCHLIST:
+            continue
+        if SKIP_NEUTRAL and c.get("direction") == "neutral":
+            continue
+        if CONF.get(str(c.get("confidence", "")).lower(), 1) < CONF[MIN_CONFIDENCE]:
+            continue
+        res.append(c)
+    return res
+
+
+def coin_id(ticker: str):
+    if ticker in _ids:
+        return _ids[ticker]
+    cid = None
+    try:
+        r = requests.get(f"{CG}/search", params={"query": ticker}, timeout=15)
+        if r.ok:
+            for c in r.json().get("coins", []):
+                if str(c.get("symbol", "")).upper() == ticker:
+                    cid = c["id"]
+                    break
+    except Exception:
+        pass
+    _ids[ticker] = cid
+    return cid
+
+
+def get_prices(tickers: list) -> dict:
+    """Возвращает {тикер: (цена в $, изменение за 24ч в %)}. При сбое просто пусто."""
+    ids = {t: coin_id(t) for t in tickers}
+    want = sorted({i for i in ids.values() if i})
+    out = {}
+    if not want:
+        return out
+    try:
+        r = requests.get(
+            f"{CG}/simple/price",
+            params={"ids": ",".join(want), "vs_currencies": "usd", "include_24hr_change": "true"},
+            timeout=15,
+        )
+        if r.ok:
+            data = r.json()
+            for t, i in ids.items():
+                if i in data and "usd" in data[i]:
+                    out[t] = (data[i]["usd"], data[i].get("usd_24h_change"))
+    except Exception:
+        pass
+    return out
+
+
+def fmt_price(p: float) -> str:
+    if p >= 1000:
+        return f"${p:,.0f}"
+    if p >= 1:
+        return f"${p:,.2f}"
+    return f"${p:.4f}"
+
+
+def clean_coins(coins: list) -> list:
+    """Приводит тикеры к единому виду и убирает дубли (без фильтрации)."""
+    res, seen_t = [], set()
+    for c in coins:
+        t = str(c.get("ticker", "")).upper().strip().lstrip("$")
+        if not t or t in seen_t:
+            continue
+        seen_t.add(t)
+        c["ticker"] = t
+        res.append(c)
+    return res
+
+
+def news_record(uid, e, host, a, coins, prices) -> dict:
+    """Запись для веб-страницы: ВСЕ монеты новости, без фильтров."""
+    pp = e.get("published_parsed")
+    ts = calendar.timegm(pp) if pp else int(time.time())
+    out = []
+    for c in coins:
+        p = prices.get(c["ticker"])
+        out.append({
+            "t": c["ticker"],
+            "d": c.get("direction", "neutral"),
+            "c": c.get("confidence", "low"),
+            "r": c.get("reason", ""),
+            "p": p[0] if p else None,
+            "ch": round(p[1], 2) if p and p[1] is not None else None,
+        })
+    return {
+        "id": uid,
+        "ts": datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "title": e.title,
+        "link": e.link,
+        "src": host,
+        "summary": a.get("summary", ""),
+        "coins": out,
+    }
+
+
+def load_news() -> list:
+    try:
+        return json.loads(NEWS_FILE.read_text(encoding="utf-8")).get("items", [])
+    except Exception:
+        return []
+
+
+def save_news(items: list):
+    items = sorted(items, key=lambda x: x["ts"], reverse=True)[:KEEP_NEWS]
+    NEWS_FILE.parent.mkdir(exist_ok=True)
+    NEWS_FILE.write_text(
+        json.dumps({"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "items": items},
+                   ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+
+
 def send(text: str):
     r = requests.post(
         f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage",
@@ -98,13 +247,20 @@ def send(text: str):
     r.raise_for_status()
 
 
-def format_msg(entry, a: dict) -> str:
+def format_msg(entry, a: dict, prices: dict) -> str:
     icon = {"up": "🟢 ↑", "down": "🔴 ↓", "neutral": "⚪ →"}
     lines = [f"📰 <b>{html.escape(entry.title)}</b>", html.escape(a["summary"]), ""]
     for c in a["coins"]:
+        t = c["ticker"]
+        price = ""
+        if t in prices:
+            p, ch = prices[t]
+            price = f" · {fmt_price(p)}"
+            if ch is not None:
+                price += f" ({ch:+.1f}% за 24ч)"
         lines.append(
-            f"{icon.get(c['direction'], '⚪')} <b>{html.escape(c['ticker'])}</b> "
-            f"({c['confidence']}): {html.escape(c['reason'])}"
+            f"{icon.get(c['direction'], '⚪')} <b>{html.escape(t)}</b>{price}\n"
+            f"   {c['confidence']}: {html.escape(c['reason'])}"
         )
     lines += [
         "",
@@ -131,7 +287,7 @@ def main():
             uid = e.get("id") or e.link
             if uid not in seen and uid not in ids:
                 ids.add(uid)
-                new.append((uid, e))
+                new.append((uid, e, host))
 
     if not state["init"]:
         # первый запуск: запоминаем старые новости, чтобы не спамить
@@ -141,14 +297,24 @@ def main():
         send("✅ Бот запущен. Новые крипто-новости будут приходить сюда.")
         return
 
-    sent, relevant_cnt, last_err = 0, 0, ""
-    for uid, e in new[:MAX_PER_RUN]:
+    sent, relevant_cnt, filtered_cnt, last_err = 0, 0, 0, ""
+    db = load_news()
+    db_ids = {x["id"] for x in db}
+    for uid, e, host in new[:MAX_PER_RUN]:
         try:
             a = analyze(e.title, e.get("summary", ""))
             if a.get("relevant") and a.get("coins"):
                 relevant_cnt += 1
-                send(format_msg(e, a))
-                sent += 1
+                coins = clean_coins(a["coins"])
+                prices = get_prices([c["ticker"] for c in coins]) if coins else {}
+                if coins and uid not in db_ids:  # в историю идут ВСЕ монеты
+                    db.append(news_record(uid, e, host, a, coins, prices))
+                shown = filter_coins(list(coins))  # в Telegram только подходящие под фильтры
+                if shown:
+                    send(format_msg(e, {**a, "coins": shown}, prices))
+                    sent += 1
+                else:
+                    filtered_cnt += 1
         except Exception as ex:
             last_err = str(ex)[:200]
             print("stop, error:", ex)  # например, лимит: попробуем в следующий раз
@@ -159,11 +325,12 @@ def main():
     # новости, которые не успели обработать, не помечаем: их заберёт следующий запуск
     state["seen"] = state["seen"][-2000:]
     STATE.write_text(json.dumps(state))
+    save_news(db)
 
     if MANUAL:  # при ручном запуске присылаем отчёт, чтобы не лезть в логи
         report = ["🔎 Проверка завершена"] + stats + [
             f"Новых новостей: {len(new)}, разобрано до лимита: {min(len(new), MAX_PER_RUN)}",
-            f"Важных для рынка: {relevant_cnt}, отправлено: {sent}",
+            f"Важных для рынка: {relevant_cnt}, отправлено: {sent}, отсеяно фильтрами: {filtered_cnt}",
             f"Модель: {_model or 'не выбрана'}",
         ]
         if last_err:
