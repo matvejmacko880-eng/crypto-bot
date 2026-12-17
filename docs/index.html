@@ -4,69 +4,72 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<title>Крипто-новости</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Crypto News">
+<title>Crypto News</title>
 <style>
-:root{--bg:#0f1115;--card:#171a21;--text:#e8eaf0;--muted:#8b93a7;--line:#262b36;--up:#22c55e;--down:#ef4444;--acc:#6366f1}
-@media(prefers-color-scheme:light){:root{--bg:#f4f5f8;--card:#fff;--text:#14161c;--muted:#6b7280;--line:#e5e7eb}}
-*{box-sizing:border-box}
+:root{--bg:#0b0d12;--card:#151821;--tile:#1c202b;--text:#eef0f6;--muted:#8d96ab;--line:#262b38;--up:#22c55e;--down:#ef4444;--warn:#f59e0b;--acc:#4f7cff}
+@media(prefers-color-scheme:light){:root:not([data-theme]){--bg:#f2f4f8;--card:#fff;--tile:#f0f2f7;--text:#14161c;--muted:#6b7280;--line:#e3e6ee}}
+:root[data-theme="light"]{--bg:#f2f4f8;--card:#fff;--tile:#f0f2f7;--text:#14161c;--muted:#6b7280;--line:#e3e6ee}
+:root[data-theme="dark"]{--bg:#0b0d12;--card:#151821;--tile:#1c202b;--text:#eef0f6;--muted:#8d96ab;--line:#262b38}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .wrap{max-width:760px;margin:0 auto;padding:12px}
-h1{font-size:20px;margin:6px 0 2px}
-.sub{color:var(--muted);font-size:13px;margin-bottom:10px}
-.tabs{display:flex;gap:8px;margin:10px 0}
-.tabs button{flex:1}
 button,select,input{font:inherit;color:var(--text)}
-button,select{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+button,select{background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
-details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+input{width:100%;background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.top{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+.top h2{margin:0;font-size:22px}
+.back{padding:6px 12px;font-size:18px}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+.brand{display:flex;gap:14px;align-items:center}
+.logo{width:64px;height:64px;border-radius:16px;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800}
+.brand h1{margin:0;font-size:24px;letter-spacing:.5px}
+.sub{color:var(--muted);font-size:13px;letter-spacing:1px;text-transform:uppercase}
+.badge{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;font-size:13px;background:rgba(34,197,94,.15);color:var(--up)}
+.badge.warn{background:rgba(245,158,11,.15);color:var(--warn)}
+.badge.bad{background:rgba(239,68,68,.15);color:var(--down)}
+.hero hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.hero h3{margin:0 0 6px;font-size:19px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.tile{background:var(--tile);border:1px solid var(--line);border-radius:18px;padding:16px 10px;text-align:center;cursor:pointer}
+.tile.wide{grid-column:1/-1}
+.tile .ic{font-size:26px}
+.tile b{display:block;font-size:19px;margin-top:6px}
+.tile span{color:var(--muted);font-size:14px}
+.stats{color:var(--muted);font-size:13px;text-align:center;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.coin{display:flex;justify-content:space-between;gap:10px;cursor:pointer}
+.tk{font-size:18px;font-weight:700}
+.up{color:var(--up)}.down{color:var(--down)}.neu{color:var(--muted)}
+.muted{color:var(--muted);font-size:13px}
+.right{text-align:right;white-space:nowrap}
+.star{background:none;border:0;padding:0 6px 0 0;font-size:20px;cursor:pointer;color:var(--muted)}
+.star.on{background:none;color:#facc15}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
 summary{cursor:pointer;font-weight:600}
 .grp{margin-top:10px}
 .grp>label{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{padding:6px 10px;font-size:14px}
 .row{display:flex;gap:8px;align-items:center}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
-.coin{display:flex;justify-content:space-between;gap:10px;cursor:pointer}
-.tk{font-size:18px;font-weight:700}
-.up{color:var(--up)}.down{color:var(--down)}.neu{color:var(--muted)}
-.muted{color:var(--muted);font-size:13px}
-.right{text-align:right;white-space:nowrap}
 .news a{color:var(--text);font-weight:600;text-decoration:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:13px;cursor:pointer}
 .reason{font-size:13px;color:var(--muted);margin:4px 0 0}
-.bar{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.bar{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px}
 .empty{text-align:center;color:var(--muted);padding:30px 10px}
 .foot{color:var(--muted);font-size:12px;text-align:center;margin:16px 0}
+h4{margin:16px 0 8px;font-size:16px}
+code,pre{background:var(--tile);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:block;white-space:pre-wrap;word-break:break-all;font:13px ui-monospace,Menlo,monospace}
+.btn{display:inline-block;margin-top:8px}
+a.btn{background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:8px 12px;color:var(--text);text-decoration:none}
+ol{padding-left:20px;color:var(--muted);font-size:14px}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>📰 Крипто-новости</h1>
-  <div class="sub" id="status">Загрузка…</div>
-
-  <div class="tabs">
-    <button id="tab-coins" class="on">Монеты</button>
-    <button id="tab-news">Новости</button>
-  </div>
-
-  <details>
-    <summary>Фильтры и сортировка</summary>
-    <div class="grp"><label>Поиск по тикеру</label><input id="q" placeholder="например, BTC" autocomplete="off" autocapitalize="characters"></div>
-    <div class="grp"><label>Период</label><div class="seg" id="g-period"></div></div>
-    <div class="grp"><label>Направление</label><div class="seg" id="g-dir"></div></div>
-    <div class="grp"><label>Уверенность оценки</label><div class="seg" id="g-conf"></div></div>
-    <div class="grp"><label>Стейблкоины (USDT, USDC…)</label><div class="seg" id="g-stable"></div></div>
-    <div class="grp" id="sortbox"><label>Сортировка монет</label>
-      <div class="row"><select id="sort"></select><button id="asc"></button></div>
-    </div>
-  </details>
-
-  <div id="active"></div>
-  <div id="list"></div>
-  <div class="foot">Это оценки нейросети по заголовкам, не финансовый совет. Прогнозы неточные.</div>
-</div>
+<div class="wrap" id="app"></div>
 
 <script>
 "use strict";
@@ -76,10 +79,24 @@ const PERIODS = [["24h","24 часа",86400],["7d","7 дней",604800],["all","
 const DIRS = [["all","Все"],["up","Рост"],["down","Падение"],["neutral","Нейтрально"]];
 const CONFS = [[1,"Любая"],[2,"Средняя+"],[3,"Высокая"]];
 const SORTS = [["signal","По сигналу (рост → падение)"],["mentions","По числу упоминаний"],["recent","По времени"],["change","По изменению за 24ч"],["alpha","По алфавиту"]];
+const dirIcon = {up: "🟢 ↑", down: "🔴 ↓", neutral: "⚪ →"};
+const dirCls = {up: "up", down: "down", neutral: "neu"};
 
-let ITEMS = [], UPDATED = null;
-const S = {view: "coins", period: "7d", dir: "all", conf: 1, hideStable: true, q: "", sort: "signal", asc: false, ticker: null};
+let ITEMS = [], UPDATED = null, MARKET = null, MARKET_ERR = false, MARKET_LOADING = false;
 
+/* ---------- настройки (хранятся на телефоне) ---------- */
+const DEF = {period: "7d", hideStable: true, theme: "auto", fav: []};
+function lsGet() { try { return {...DEF, ...JSON.parse(localStorage.getItem("cn_settings") || "{}")}; } catch (e) { return {...DEF}; } }
+function lsSet() { try { localStorage.setItem("cn_settings", JSON.stringify(ST)); } catch (e) { /* нет доступа к памяти */ } }
+let ST = lsGet();
+const F = {period: ST.period, dir: "all", conf: 1, q: "", sort: "signal", asc: false, ticker: null, onlyFav: false, open: false};
+
+function applyTheme() {
+  const r = document.documentElement;
+  if (ST.theme === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", ST.theme);
+}
+
+/* ---------- помощники ---------- */
 const $ = id => document.getElementById(id);
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -91,7 +108,6 @@ function h(tag, attrs, ...kids) {
   for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
   return el;
 }
-
 function fmtPrice(p) {
   if (p == null) return "";
   if (p >= 1000) return "$" + Math.round(p).toLocaleString("ru-RU");
@@ -105,30 +121,41 @@ function ago(ts) {
   if (s < 86400) return Math.round(s / 3600) + " ч назад";
   return Math.round(s / 86400) + " дн назад";
 }
-const dirIcon = {up: "🟢 ↑", down: "🔴 ↓", neutral: "⚪ →"};
-const dirCls = {up: "up", down: "down", neutral: "neu"};
+function repoInfo() {
+  const host = location.hostname || "";
+  if (host.endsWith(".github.io")) {
+    const user = host.split(".")[0], repo = (location.pathname || "").split("/")[1];
+    if (user && repo) return {user, repo};
+  }
+  return null;
+}
+const isFav = t => ST.fav.includes(t);
+function toggleFav(t) {
+  ST.fav = isFav(t) ? ST.fav.filter(x => x !== t) : [...ST.fav, t].sort();
+  lsSet();
+}
 
 /* ---------- данные ---------- */
-function mentions() {
-  const per = PERIODS.find(p => p[0] === S.period)[2];
+function mentions(f = F, hideStable = ST.hideStable) {
+  const per = PERIODS.find(p => p[0] === f.period)[2];
   const from = per ? Date.now() / 1000 - per : 0;
-  const q = S.q.trim().toUpperCase();
+  const q = (f.q || "").trim().toUpperCase();
   const out = [];
   for (const it of ITEMS) {
     const ts = Date.parse(it.ts) / 1000;
     if (ts < from) continue;
     for (const c of it.coins) {
-      if (S.ticker && c.t !== S.ticker) continue;
+      if (f.ticker && c.t !== f.ticker) continue;
+      if (f.onlyFav && !isFav(c.t)) continue;
       if (q && !c.t.includes(q)) continue;
-      if (S.dir !== "all" && c.d !== S.dir) continue;
-      if ((CONF[c.c] || 1) < S.conf) continue;
-      if (S.hideStable && STABLE.has(c.t) && !S.ticker) continue;
+      if (f.dir !== "all" && c.d !== f.dir) continue;
+      if ((CONF[c.c] || 1) < f.conf) continue;
+      if (hideStable && STABLE.has(c.t) && !f.ticker) continue;
       out.push({...c, ts, item: it});
     }
   }
   return out;
 }
-
 function aggregate(ms) {
   const map = new Map();
   for (const m of ms) {
@@ -144,125 +171,262 @@ function aggregate(ms) {
   }
   return [...map.values()];
 }
-
 function sortCoins(list) {
-  const k = S.sort, dir = S.asc ? 1 : -1;
-  const val = {
-    signal: a => a.score,
-    mentions: a => a.n,
-    recent: a => a.last,
-    change: a => (a.ch == null ? -Infinity : a.ch),
-  };
+  const k = F.sort, dir = F.asc ? 1 : -1;
+  const val = {signal: a => a.score, mentions: a => a.n, recent: a => a.last, change: a => (a.ch == null ? -Infinity : a.ch)};
   list.sort((a, b) => {
-    if (k === "alpha") return (S.asc ? 1 : -1) * a.t.localeCompare(b.t);
+    if (k === "alpha") return (F.asc ? 1 : -1) * a.t.localeCompare(b.t);
     const d = (val[k](a) - val[k](b)) * dir;
     return d || b.n - a.n || a.t.localeCompare(b.t);
   });
   return list;
 }
 
-/* ---------- отрисовка ---------- */
-function seg(id, options, cur, onpick) {
-  const box = $(id); box.replaceChildren();
-  for (const [v, label] of options) box.append(h("button", {class: v === cur ? "on" : "", onclick: () => onpick(v)}, label));
+/* ---------- общие блоки ---------- */
+const app = $("app");
+const cur = () => ((location.hash || "#home").slice(1) || "home");
+function go(name) { location.hash = name; }
+function topbar(title) { return h("div", {class: "top"}, h("button", {class: "back", onclick: () => go("home")}, "‹"), h("h2", null, title)); }
+function foot() { return h("div", {class: "foot"}, "Это оценки нейросети по заголовкам, не финансовый совет. Прогнозы неточные."); }
+function star(t, after) {
+  const b = h("button", {class: "star" + (isFav(t) ? " on" : ""), onclick: e => { e.stopPropagation(); toggleFav(t); b.className = "star" + (isFav(t) ? " on" : ""); b.textContent = isFav(t) ? "★" : "☆"; if (after) after(); }}, isFav(t) ? "★" : "☆");
+  return b;
 }
 
-function renderControls() {
-  seg("g-period", PERIODS.map(p => [p[0], p[1]]), S.period, v => { S.period = v; render(); });
-  seg("g-dir", DIRS, S.dir, v => { S.dir = v; render(); });
-  seg("g-conf", CONFS, S.conf, v => { S.conf = v; render(); });
-  seg("g-stable", [[true, "Скрыть"], [false, "Показать"]], S.hideStable, v => { S.hideStable = v; render(); });
-  $("tab-coins").className = S.view === "coins" ? "on" : "";
-  $("tab-news").className = S.view === "news" ? "on" : "";
-  $("sortbox").style.display = S.view === "coins" ? "" : "none";
-  $("asc").textContent = S.asc ? "↑ по возрастанию" : "↓ по убыванию";
-  $("sort").value = S.sort;
+function makeSeg(options, get, set, after) {
+  const el = h("div", {class: "seg"});
+  const btns = options.map(([v, label]) => {
+    const b = h("button", {onclick: () => { set(v); sync(); after(); }}, label);
+    el.append(b);
+    return [v, b];
+  });
+  function sync() { for (const [v, b] of btns) b.className = get() === v ? "on" : ""; }
+  sync();
+  return {el, sync};
 }
 
-function renderActive() {
-  const box = $("active"); box.replaceChildren();
-  if (S.ticker) {
-    box.append(h("div", {class: "bar"}, h("span", null, "Монета: ", h("b", null, S.ticker)),
-      h("button", {onclick: () => { S.ticker = null; render(); }}, "Показать все ✕")));
+function makeFilters(withSort, refresh) {
+  const segs = [];
+  const add = (label, options, get, set) => { const s = makeSeg(options, get, set, refresh); segs.push(s); return h("div", {class: "grp"}, h("label", null, label), s.el); };
+  const q = h("input", {placeholder: "например, BTC", autocomplete: "off", autocapitalize: "characters", value: F.q});
+  q.addEventListener("input", e => { F.q = e.target.value; refresh(); });
+  const sortSel = h("select", null, SORTS.map(([v, l]) => h("option", {value: v}, l)));
+  sortSel.value = F.sort;
+  sortSel.addEventListener("change", e => { F.sort = e.target.value; refresh(); });
+  const asc = h("button", {onclick: () => { F.asc = !F.asc; asc.textContent = F.asc ? "↑ по возрастанию" : "↓ по убыванию"; refresh(); }}, F.asc ? "↑ по возрастанию" : "↓ по убыванию");
+  const box = h("details", null,
+    h("summary", null, "Фильтры и сортировка"),
+    h("div", {class: "grp"}, h("label", null, "Поиск по тикеру"), q),
+    add("Период", PERIODS.map(p => [p[0], p[1]]), () => F.period, v => { F.period = v; }),
+    add("Направление", DIRS, () => F.dir, v => { F.dir = v; }),
+    add("Уверенность оценки", CONFS, () => F.conf, v => { F.conf = v; }),
+    add("Монеты", [[false, "Все"], [true, "★ Избранные"]], () => F.onlyFav, v => { F.onlyFav = v; }),
+    add("Стейблкоины (USDT, USDC…)", [[true, "Скрыть"], [false, "Показать"]], () => ST.hideStable, v => { ST.hideStable = v; lsSet(); }),
+    withSort ? h("div", {class: "grp"}, h("label", null, "Сортировка монет"), h("div", {class: "row"}, sortSel, asc)) : null);
+  if (F.open) box.setAttribute("open", "");
+  box.addEventListener("toggle", () => { F.open = box.open; });
+  return {el: box, sync: () => segs.forEach(s => s.sync())};
+}
+
+function activeBar(refresh) {
+  const box = h("div");
+  return {el: box, sync() {
+    box.replaceChildren();
+    if (F.ticker) box.append(h("div", {class: "bar"}, h("span", null, "Монета: ", h("b", null, F.ticker)),
+      h("button", {onclick: () => { F.ticker = null; refresh(); }}, "Показать все ✕")));
+  }};
+}
+
+/* ---------- экраны ---------- */
+function renderHome() {
+  F.ticker = null; F.onlyFav = false;
+  const age = UPDATED ? (Date.now() - Date.parse(UPDATED)) / 1000 : null;
+  const badge = age == null ? h("span", {class: "badge bad"}, "Нет данных")
+    : age < 7200 ? h("span", {class: "badge"}, "Система активна")
+    : h("span", {class: "badge warn"}, "Данные устарели: " + ago(Date.parse(UPDATED) / 1000));
+  const tile = (ic, title, sub, to, cls) => h("div", {class: "tile " + (cls || ""), onclick: () => go(to)}, h("div", {class: "ic"}, ic), h("b", null, title), h("span", null, sub));
+  const tickers = new Set(); ITEMS.forEach(it => it.coins.forEach(c => tickers.add(c.t)));
+  app.replaceChildren(
+    h("div", {class: "hero"},
+      h("div", {class: "brand"}, h("div", {class: "logo"}, "₿"),
+        h("div", null, h("h1", null, "CRYPTO NEWS"), h("div", {class: "sub"}, "Market intelligence"), badge)),
+      h("hr"),
+      h("h3", null, "Добро пожаловать!"),
+      h("div", {class: "muted"}, "Твой персональный источник новостей криптовалютного рынка."),
+      h("div", {class: "tiles"},
+        tile("📰", "Новости", "Последние события", "news"),
+        tile("📈", "Рынок", "Обзор крипторынка", "market"),
+        tile("₿", "Монеты", "BTC, ETH, альткоины", "coins"),
+        tile("🔔", "Уведомления", "Избранные монеты", "alerts"),
+        tile("⚙️", "Настройки", "Тема и параметры", "settings", "wide")),
+      h("div", {class: "stats"}, UPDATED ? `Новостей в базе: ${ITEMS.length} · монет: ${tickers.size} · обновлено ${ago(Date.parse(UPDATED) / 1000)}` : "Данные загружаются…")),
+    foot());
+}
+
+function renderCoinsScreen() {
+  const list = h("div"); const ab = activeBar(refresh); let fl;
+  function refresh() {
+    fl.sync(); ab.sync(); list.replaceChildren();
+    const ms = mentions();
+    const coins = sortCoins(aggregate(ms));
+    if (!ITEMS.length) return list.append(h("div", {class: "empty"}, "Пока нет данных. Бот сохранит новости при ближайших запусках."));
+    if (!coins.length) return list.append(h("div", {class: "empty"}, "Нет монет под выбранные фильтры."));
+    for (const a of coins) {
+      const sig = a.score > 0 ? ["up", "Рост +" + a.score] : a.score < 0 ? ["down", "Падение " + a.score] : ["neu", "Нейтрально"];
+      list.append(h("div", {class: "card coin", onclick: () => { F.ticker = a.t; go("news"); }},
+        h("div", null,
+          h("div", null, star(a.t, null), h("span", {class: "tk"}, a.t), " ", h("span", {class: sig[0]}, sig[1])),
+          h("div", {class: "muted"}, `упоминаний: ${a.n} (🟢${a.up} 🔴${a.down} ⚪${a.neu}) · ${ago(a.last)}`)),
+        h("div", {class: "right"}, h("div", null, fmtPrice(a.p) || "—"), a.ch != null ? h("div", {class: a.ch >= 0 ? "up" : "down"}, fmtCh(a.ch)) : null)));
+    }
   }
+  fl = makeFilters(true, refresh);
+  app.replaceChildren(topbar("Монеты"), fl.el, ab.el, list, foot());
+  refresh();
 }
 
-function renderCoins(ms) {
-  const list = sortCoins(aggregate(ms));
-  const box = $("list"); box.replaceChildren();
-  if (!list.length) return box.append(h("div", {class: "empty"}, "Нет монет под выбранные фильтры."));
-  for (const a of list) {
-    const sig = a.score > 0 ? ["up", "Рост +" + a.score] : a.score < 0 ? ["down", "Падение " + a.score] : ["neu", "Нейтрально"];
-    box.append(h("div", {class: "card coin", onclick: () => { S.ticker = a.t; S.view = "news"; render(); }},
-      h("div", null,
-        h("div", null, h("span", {class: "tk"}, a.t), " ", h("span", {class: sig[0]}, sig[1])),
-        h("div", {class: "muted"}, `упоминаний: ${a.n} (🟢${a.up} 🔴${a.down} ⚪${a.neu}) · ${ago(a.last)}`)),
-      h("div", {class: "right"},
-        h("div", null, fmtPrice(a.p) || "—"),
-        a.ch != null ? h("div", {class: a.ch >= 0 ? "up" : "down"}, fmtCh(a.ch)) : null)));
+function renderNewsScreen() {
+  const list = h("div"); const ab = activeBar(refresh); let fl;
+  function refresh() {
+    fl.sync(); ab.sync(); list.replaceChildren();
+    const ms = mentions();
+    const byItem = new Map();
+    for (const m of ms) { if (!byItem.has(m.item.id)) byItem.set(m.item.id, {item: m.item, coins: []}); byItem.get(m.item.id).coins.push(m); }
+    const items = [...byItem.values()].sort((a, b) => b.item.ts.localeCompare(a.item.ts));
+    if (!ITEMS.length) return list.append(h("div", {class: "empty"}, "Пока нет данных. Бот сохранит новости при ближайших запусках."));
+    if (!items.length) return list.append(h("div", {class: "empty"}, "Нет новостей под выбранные фильтры."));
+    for (const g of items) {
+      const it = g.item, ts = Date.parse(it.ts) / 1000;
+      list.append(h("div", {class: "card news"},
+        h("a", {href: it.link, target: "_blank", rel: "noopener"}, it.title),
+        h("div", {class: "muted"}, `${it.src} · ${ago(ts)}`),
+        it.summary ? h("p", {class: "reason"}, it.summary) : null,
+        h("div", {class: "chips"}, g.coins.map(c => h("span", {class: "chip " + dirCls[c.d], onclick: () => { F.ticker = c.t; refresh(); }},
+          `${dirIcon[c.d] || ""} ${c.t} · ${c.c}` + (c.p != null ? ` · ${fmtPrice(c.p)}` + (c.ch != null ? ` (${fmtCh(c.ch)})` : "") : "")))),
+        g.coins.slice(0, 4).map(c => c.r ? h("p", {class: "reason"}, c.t + ": " + c.r) : null)));
+    }
   }
+  fl = makeFilters(false, refresh);
+  app.replaceChildren(topbar("Новости"), fl.el, ab.el, list, foot());
+  refresh();
 }
 
-function renderNews(ms) {
-  const byItem = new Map();
-  for (const m of ms) { if (!byItem.has(m.item.id)) byItem.set(m.item.id, {item: m.item, coins: []}); byItem.get(m.item.id).coins.push(m); }
-  const list = [...byItem.values()].sort((a, b) => b.item.ts.localeCompare(a.item.ts));
-  const box = $("list"); box.replaceChildren();
-  if (!list.length) return box.append(h("div", {class: "empty"}, "Нет новостей под выбранные фильтры."));
-  for (const g of list) {
-    const it = g.item, ts = Date.parse(it.ts) / 1000;
-    box.append(h("div", {class: "card news"},
-      h("a", {href: it.link, target: "_blank", rel: "noopener"}, it.title),
-      h("div", {class: "muted"}, `${it.src} · ${ago(ts)}`),
-      it.summary ? h("p", {class: "reason"}, it.summary) : null,
-      h("div", {class: "chips"}, g.coins.map(c => h("span", {class: "chip " + dirCls[c.d], onclick: () => { S.ticker = c.t; render(); }},
-        `${dirIcon[c.d] || ""} ${c.t} · ${c.c}` + (c.p != null ? ` · ${fmtPrice(c.p)}` + (c.ch != null ? ` (${fmtCh(c.ch)})` : "") : "")))),
-      g.coins.slice(0, 4).map(c => c.r ? h("p", {class: "reason"}, c.t + ": " + c.r) : null)));
+const M = {sort: "cap", fav: false};
+async function loadMarket() {
+  if (MARKET_LOADING) return;
+  MARKET_LOADING = true;
+  try {
+    const r = await fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=30&page=1&price_change_percentage=24h");
+    if (!r.ok) throw new Error(r.status);
+    MARKET = await r.json(); MARKET_ERR = false;
+  } catch (e) { MARKET_ERR = true; }
+  MARKET_LOADING = false;
+}
+function renderMarketScreen() {
+  const list = h("div");
+  const sortSeg = makeSeg([["cap", "Капитализация"], ["up", "Рост 24ч"], ["down", "Падение 24ч"]], () => M.sort, v => { M.sort = v; }, draw);
+  const favSeg = makeSeg([[false, "Все"], [true, "★ Избранные"]], () => M.fav, v => { M.fav = v; }, draw);
+  const sigMap = new Map(aggregate(mentions({period: ST.period, dir: "all", conf: 1, q: "", ticker: null, onlyFav: false}, false)).map(a => [a.t, a]));
+  function draw() {
+    list.replaceChildren();
+    if (MARKET_LOADING && !MARKET) return list.append(h("div", {class: "empty"}, "Загрузка цен…"));
+    if (!MARKET) return list.append(h("div", {class: "empty"}, MARKET_ERR ? "Не удалось загрузить цены. Попробуй обновить чуть позже." : "Нет данных."));
+    let rows = MARKET.map(c => ({t: String(c.symbol).toUpperCase(), name: c.name, p: c.current_price, ch: c.price_change_percentage_24h, rank: c.market_cap_rank}));
+    if (M.fav) rows = rows.filter(r => isFav(r.t));
+    if (M.sort === "up") rows.sort((a, b) => (b.ch ?? -Infinity) - (a.ch ?? -Infinity));
+    if (M.sort === "down") rows.sort((a, b) => (a.ch ?? Infinity) - (b.ch ?? Infinity));
+    if (!rows.length) return list.append(h("div", {class: "empty"}, "Нет монет."));
+    for (const r of rows) {
+      const a = sigMap.get(r.t);
+      list.append(h("div", {class: "card coin", onclick: () => { if (a) { F.ticker = r.t; go("news"); } }},
+        h("div", null,
+          h("div", null, star(r.t, null), h("span", {class: "tk"}, r.t), " ", h("span", {class: "muted"}, r.name)),
+          h("div", {class: "muted"}, a ? `в новостях: ${a.n} (🟢${a.up} 🔴${a.down})` : "в новостях не упоминалась")),
+        h("div", {class: "right"}, h("div", null, fmtPrice(r.p)), r.ch != null ? h("div", {class: r.ch >= 0 ? "up" : "down"}, fmtCh(r.ch)) : null)));
+    }
   }
+  const refreshBtn = h("button", {onclick: async () => { MARKET_LOADING = true; draw(); MARKET_LOADING = false; await loadMarket(); draw(); }}, "Обновить цены");
+  app.replaceChildren(topbar("Рынок"),
+    h("div", {class: "grp"}, h("label", {class: "muted"}, "Топ-30 монет по капитализации"), sortSeg.el),
+    h("div", {class: "grp"}, favSeg.el), h("div", {class: "grp"}, refreshBtn), h("div", {class: "grp"}, list), foot());
+  draw();
+  if (!MARKET) loadMarket().then(() => { if (cur() === "market") draw(); });
 }
 
-function render() {
-  renderControls(); renderActive();
-  const ms = mentions();
-  if (!ITEMS.length) return $("list").replaceChildren(h("div", {class: "empty"}, "Пока нет данных. Бот сохранит новости при ближайших запусках."));
-  S.view === "coins" ? renderCoins(ms) : renderNews(ms);
+function renderAlertsScreen() {
+  const code = h("code");
+  const listBox = h("div");
+  function line() { return "WATCHLIST = [" + ST.fav.map(t => `"${t}"`).join(", ") + "]"; }
+  function draw() {
+    code.textContent = line();
+    listBox.replaceChildren();
+    const tick = aggregate(mentions({period: "all", dir: "all", conf: 1, q: "", ticker: null, onlyFav: false}, false)).sort((a, b) => b.n - a.n);
+    const names = new Set(tick.map(a => a.t)); ST.fav.forEach(t => { if (!names.has(t)) tick.push({t, n: 0}); });
+    if (!tick.length) return listBox.append(h("div", {class: "empty"}, "Монеты появятся, когда бот сохранит первые новости."));
+    for (const a of tick) listBox.append(h("div", {class: "card coin", onclick: () => { toggleFav(a.t); draw(); }},
+      h("div", null, h("span", {class: "star" + (isFav(a.t) ? " on" : "")}, isFav(a.t) ? "★" : "☆"), h("span", {class: "tk"}, a.t)),
+      h("div", {class: "muted right"}, a.n ? `упоминаний: ${a.n}` : "")));
+  }
+  const info = repoInfo();
+  const editUrl = info ? `https://github.com/${info.user}/${info.repo}/edit/main/bot.py` : "https://github.com";
+  const copyBtn = h("button", {class: "btn", onclick: async () => { try { await navigator.clipboard.writeText(line()); copyBtn.textContent = "Скопировано ✓"; } catch (e) { copyBtn.textContent = "Выдели текст и скопируй вручную"; } }}, "Скопировать строку");
+  app.replaceChildren(topbar("Уведомления"),
+    h("div", {class: "card"}, h("b", null, "Избранные монеты"),
+      h("p", {class: "muted"}, "Нажми на монету, чтобы добавить в ★ или убрать. Избранные можно быстро фильтровать на экранах «Монеты», «Новости» и «Рынок»."),
+      listBox),
+    h("div", {class: "card"}, h("b", null, "Как получать в Telegram только эти монеты"),
+      h("ol", null,
+        h("li", null, "Отметь нужные монеты звёздочкой выше."),
+        h("li", null, "Нажми «Скопировать строку»."),
+        h("li", null, "Открой bot.py, найди строку WATCHLIST = [] и замени её скопированной."),
+        h("li", null, "Нажми Commit changes два раза.")),
+      code, copyBtn, " ", h("a", {class: "btn", href: editUrl, target: "_blank", rel: "noopener"}, "Открыть bot.py")),
+    foot());
+  draw();
 }
+
+function renderSettingsScreen() {
+  const mk = (options, get, set) => makeSeg(options, get, v => { set(v); lsSet(); applyTheme(); }, () => {});
+  const per = mk(PERIODS.map(p => [p[0], p[1]]), () => ST.period, v => { ST.period = v; F.period = v; });
+  const stable = mk([[true, "Скрыть"], [false, "Показать"]], () => ST.hideStable, v => { ST.hideStable = v; });
+  const theme = mk([["auto", "Авто"], ["dark", "Тёмная"], ["light", "Светлая"]], () => ST.theme, v => { ST.theme = v; });
+  const info = repoInfo();
+  const clearFav = h("button", {onclick: () => { ST.fav = []; lsSet(); clearFav.textContent = "Очищено ✓"; }}, "Очистить избранное");
+  app.replaceChildren(topbar("Настройки"),
+    h("div", {class: "card"},
+      h("div", {class: "grp"}, h("label", {class: "muted"}, "Тема"), theme.el),
+      h("div", {class: "grp"}, h("label", {class: "muted"}, "Период по умолчанию"), per.el),
+      h("div", {class: "grp"}, h("label", {class: "muted"}, "Стейблкоины (USDT, USDC…)"), stable.el),
+      h("div", {class: "grp"}, clearFav)),
+    h("div", {class: "card"}, h("b", null, "О странице"),
+      h("p", {class: "muted"}, UPDATED ? `Данные обновлены: ${new Date(UPDATED).toLocaleString("ru-RU")}. Новостей в базе: ${ITEMS.length}.` : "Данные ещё не загружены."),
+      info ? h("a", {class: "btn", href: `https://github.com/${info.user}/${info.repo}`, target: "_blank", rel: "noopener"}, "Репозиторий на GitHub") : null),
+    foot());
+}
+
+const SCREENS = {home: renderHome, news: renderNewsScreen, market: renderMarketScreen, coins: renderCoinsScreen, alerts: renderAlertsScreen, settings: renderSettingsScreen};
+function render() { (SCREENS[cur()] || renderHome)(); }
 
 /* ---------- загрузка ---------- */
-function rawUrl() {
-  const host = location.hostname;
-  if (host.endsWith(".github.io")) {
-    const user = host.split(".")[0], repo = location.pathname.split("/")[1];
-    if (user && repo) return `https://raw.githubusercontent.com/${user}/${repo}/main/docs/news.json`;
-  }
-  return null;
-}
-
 async function load() {
-  const urls = [rawUrl(), "news.json"].filter(Boolean);
+  const info = repoInfo();
+  const urls = [info ? `https://raw.githubusercontent.com/${info.user}/${info.repo}/main/docs/news.json` : null, "news.json"].filter(Boolean);
   for (const u of urls) {
     try {
       const r = await fetch(u + "?t=" + Date.now(), {cache: "no-store"});
       if (!r.ok) continue;
       const d = await r.json();
       ITEMS = d.items || []; UPDATED = d.updated;
-      const t = UPDATED ? new Date(UPDATED).toLocaleString("ru-RU", {hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit"}) : "—";
-      $("status").textContent = `Обновлено: ${t} · новостей в базе: ${ITEMS.length}`;
-      return render();
+      if (cur() === "home") render();
+      return;
     } catch (e) { /* пробуем следующий адрес */ }
   }
-  $("status").textContent = "Не удалось загрузить данные";
-  render();
 }
 
-$("tab-coins").onclick = () => { S.view = "coins"; render(); };
-$("tab-news").onclick = () => { S.view = "news"; render(); };
-$("q").oninput = e => { S.q = e.target.value; render(); };
-$("asc").onclick = () => { S.asc = !S.asc; render(); };
-for (const [v, l] of SORTS) $("sort").append(h("option", {value: v}, l));
-$("sort").onchange = e => { S.sort = e.target.value; render(); };
-
-load();
+window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
+applyTheme();
+render();
+load().then(() => { if (cur() !== "home") render(); });
 setInterval(load, 300000);
 </script>
 </body>
