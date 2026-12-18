@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -12,6 +12,10 @@
 @media(prefers-color-scheme:light){:root:not([data-theme]){--bg:#f2f4f8;--card:#fff;--tile:#f0f2f7;--text:#14161c;--muted:#6b7280;--line:#e3e6ee}}
 :root[data-theme="light"]{--bg:#f2f4f8;--card:#fff;--tile:#f0f2f7;--text:#14161c;--muted:#6b7280;--line:#e3e6ee}
 :root[data-theme="dark"]{--bg:#0b0d12;--card:#151821;--tile:#1c202b;--text:#eef0f6;--muted:#8d96ab;--line:#262b38}
+:root[data-theme="newyear"]{--bg:#08160f;--card:#0f261b;--tile:#16352a;--text:#f4f8f3;--muted:#9fbfae;--line:#25533f;--up:#46e08a;--down:#ff6161;--warn:#f5c542;--acc:#d9372c}
+:root[data-theme="newyear"] body{background:radial-gradient(1200px 500px at 50% -10%,#1d4a34 0%,transparent 60%),var(--bg)}
+:root[data-theme="newyear"] .hero{border-color:#d9372c88;box-shadow:0 0 0 1px #f5c54233 inset}
+:root[data-theme="newyear"] .tk{color:#f5c542}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .wrap{max-width:760px;margin:0 auto;padding:12px}
@@ -23,6 +27,8 @@ input{width:100%;background:var(--tile);border:1px solid var(--line);border-radi
 .top h2{margin:0;font-size:22px}
 .back{padding:6px 12px;font-size:18px}
 .hero{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+.herotop{display:flex;justify-content:flex-end;margin-bottom:8px}
+.herotop select{padding:5px 10px;font-size:14px}
 .brand{display:flex;gap:14px;align-items:center}
 .logo{width:64px;height:64px;border-radius:16px;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800}
 .brand h1{margin:0;font-size:24px;letter-spacing:.5px}
@@ -30,6 +36,8 @@ input{width:100%;background:var(--tile);border:1px solid var(--line);border-radi
 .badge{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;font-size:13px;background:rgba(34,197,94,.15);color:var(--up)}
 .badge.warn{background:rgba(245,158,11,.15);color:var(--warn)}
 .badge.bad{background:rgba(239,68,68,.15);color:var(--down)}
+.garland{text-align:center;letter-spacing:8px;font-size:18px;margin:0 0 8px}
+.nybanner{background:linear-gradient(90deg,#d9372c,#168a4c);color:#fff;text-align:center;padding:8px;border-radius:12px;font-weight:700;margin-top:14px}
 .hero hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .hero h3{margin:0 0 6px;font-size:19px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
@@ -61,42 +69,160 @@ summary{cursor:pointer;font-weight:600}
 .bar{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px}
 .empty{text-align:center;color:var(--muted);padding:30px 10px}
 .foot{color:var(--muted);font-size:12px;text-align:center;margin:16px 0}
-h4{margin:16px 0 8px;font-size:16px}
-code,pre{background:var(--tile);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:block;white-space:pre-wrap;word-break:break-all;font:13px ui-monospace,Menlo,monospace}
+code{background:var(--tile);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:block;white-space:pre-wrap;word-break:break-all;font:13px ui-monospace,Menlo,monospace}
 .btn{display:inline-block;margin-top:8px}
 a.btn{background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:8px 12px;color:var(--text);text-decoration:none}
 ol{padding-left:20px;color:var(--muted);font-size:14px}
+#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+#snow i{position:absolute;top:-12px;background:#fff;border-radius:50%;opacity:.85;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(var(--dx),110vh,0)}}
+@media(prefers-reduced-motion:reduce){#snow{display:none}}
 </style>
 </head>
 <body>
+<div id="snow" aria-hidden="true"></div>
 <div class="wrap" id="app"></div>
 
 <script>
 "use strict";
+/* ---------- языки: порядок строк в каждой записи = порядок в LANGS ---------- */
+const LANGS = [["en", "English", "en-US"], ["ru", "Русский", "ru-RU"], ["uk", "Українська", "uk-UA"], ["es", "Español", "es-ES"]];
+const TR = {
+  status_active: ["System active", "Система активна", "Система активна", "Sistema activo"],
+  status_stale: ["Data is stale: {0}", "Данные устарели: {0}", "Дані застаріли: {0}", "Datos desactualizados: {0}"],
+  status_none: ["No data", "Нет данных", "Немає даних", "Sin datos"],
+  welcome: ["Welcome!", "Добро пожаловать!", "Ласкаво просимо!", "¡Bienvenido!"],
+  welcome_sub: ["Your personal source of crypto market news.", "Твой персональный источник новостей криптовалютного рынка.", "Твоє персональне джерело новин крипторинку.", "Tu fuente personal de noticias del mercado cripto."],
+  tile_news: ["News", "Новости", "Новини", "Noticias"],
+  tile_news_sub: ["Latest events", "Последние события", "Останні події", "Últimos eventos"],
+  tile_market: ["Market", "Рынок", "Ринок", "Mercado"],
+  tile_market_sub: ["Crypto market overview", "Обзор крипторынка", "Огляд крипторинку", "Resumen del mercado cripto"],
+  tile_coins: ["Coins", "Монеты", "Монети", "Monedas"],
+  tile_coins_sub: ["BTC, ETH, altcoins", "BTC, ETH, альткоины", "BTC, ETH, альткоїни", "BTC, ETH, altcoins"],
+  tile_alerts: ["Alerts", "Уведомления", "Сповіщення", "Alertas"],
+  tile_alerts_sub: ["Favorite coins", "Избранные монеты", "Обрані монети", "Monedas favoritas"],
+  tile_settings: ["Settings", "Настройки", "Налаштування", "Ajustes"],
+  tile_settings_sub: ["Theme and options", "Тема и параметры", "Тема і параметри", "Tema y opciones"],
+  stats: ["News in database: {0} · coins: {1} · updated {2}", "Новостей в базе: {0} · монет: {1} · обновлено {2}", "Новин у базі: {0} · монет: {1} · оновлено {2}", "Noticias en la base: {0} · monedas: {1} · actualizado {2}"],
+  stats_loading: ["Loading data…", "Данные загружаются…", "Дані завантажуються…", "Cargando datos…"],
+  ny_banner: ["Happy New Year 2027! 🎄", "С Новым годом 2027! 🎄", "З Новим роком 2027! 🎄", "¡Feliz Año Nuevo 2027! 🎄"],
+  foot: ["These are AI estimates based on headlines, not financial advice. Forecasts are inaccurate.", "Это оценки нейросети по заголовкам, не финансовый совет. Прогнозы неточные.", "Це оцінки нейромережі за заголовками, не фінансова порада. Прогнози неточні.", "Son estimaciones de una IA basadas en titulares, no un consejo financiero. Los pronósticos son imprecisos."],
+  ago_min: ["{0} min ago", "{0} мин назад", "{0} хв тому", "hace {0} min"],
+  ago_h: ["{0} h ago", "{0} ч назад", "{0} год тому", "hace {0} h"],
+  ago_d: ["{0} d ago", "{0} дн назад", "{0} дн тому", "hace {0} d"],
+  filters_title: ["Filters & sorting", "Фильтры и сортировка", "Фільтри та сортування", "Filtros y orden"],
+  search_label: ["Search by ticker", "Поиск по тикеру", "Пошук за тікером", "Buscar por ticker"],
+  search_ph: ["e.g. BTC", "например, BTC", "наприклад, BTC", "p. ej., BTC"],
+  period: ["Period", "Период", "Період", "Periodo"],
+  p24: ["24 hours", "24 часа", "24 години", "24 horas"],
+  p7: ["7 days", "7 дней", "7 днів", "7 días"],
+  pall: ["All time", "Всё время", "Весь час", "Todo"],
+  direction: ["Direction", "Направление", "Напрям", "Dirección"],
+  d_all: ["All", "Все", "Усі", "Todas"],
+  d_up: ["Up", "Рост", "Зростання", "Subida"],
+  d_down: ["Down", "Падение", "Падіння", "Bajada"],
+  d_neu: ["Neutral", "Нейтрально", "Нейтрально", "Neutral"],
+  confidence: ["Confidence", "Уверенность оценки", "Впевненість оцінки", "Confianza"],
+  c_any: ["Any", "Любая", "Будь-яка", "Cualquiera"],
+  c_med: ["Medium+", "Средняя+", "Середня+", "Media+"],
+  c_high: ["High", "Высокая", "Висока", "Alta"],
+  conf_low: ["low", "низкая", "низька", "baja"],
+  conf_medium: ["medium", "средняя", "середня", "media"],
+  conf_high: ["high", "высокая", "висока", "alta"],
+  coins_label: ["Coins", "Монеты", "Монети", "Monedas"],
+  all_coins: ["All", "Все", "Усі", "Todas"],
+  favs: ["★ Favorites", "★ Избранные", "★ Обрані", "★ Favoritas"],
+  stable_label: ["Stablecoins (USDT, USDC…)", "Стейблкоины (USDT, USDC…)", "Стейблкоїни (USDT, USDC…)", "Stablecoins (USDT, USDC…)"],
+  hide: ["Hide", "Скрыть", "Приховати", "Ocultar"],
+  show: ["Show", "Показать", "Показати", "Mostrar"],
+  sort_label: ["Sort coins", "Сортировка монет", "Сортування монет", "Ordenar monedas"],
+  sort_signal: ["By signal (up → down)", "По сигналу (рост → падение)", "За сигналом (зростання → падіння)", "Por señal (subida → bajada)"],
+  sort_mentions: ["By mentions", "По числу упоминаний", "За кількістю згадок", "Por menciones"],
+  sort_recent: ["By time", "По времени", "За часом", "Por fecha"],
+  sort_change: ["By 24h change", "По изменению за 24ч", "За зміною за 24 год", "Por cambio 24h"],
+  sort_alpha: ["Alphabetical", "По алфавиту", "За алфавітом", "Alfabético"],
+  asc: ["↑ ascending", "↑ по возрастанию", "↑ за зростанням", "↑ ascendente"],
+  desc: ["↓ descending", "↓ по убыванию", "↓ за спаданням", "↓ descendente"],
+  coin_prefix: ["Coin:", "Монета:", "Монета:", "Moneda:"],
+  show_all: ["Show all ✕", "Показать все ✕", "Показати всі ✕", "Mostrar todas ✕"],
+  no_data: ["No data yet. The bot will save news on its next runs.", "Пока нет данных. Бот сохранит новости при ближайших запусках.", "Поки немає даних. Бот збереже новини під час наступних запусків.", "Aún no hay datos. El bot guardará noticias en sus próximas ejecuciones."],
+  no_coins: ["No coins match the filters.", "Нет монет под выбранные фильтры.", "Немає монет за вибраними фільтрами.", "Ninguna moneda coincide con los filtros."],
+  no_news: ["No news match the filters.", "Нет новостей под выбранные фильтры.", "Немає новин за вибраними фільтрами.", "Ninguna noticia coincide con los filtros."],
+  sig_up: ["Up +{0}", "Рост +{0}", "Зростання +{0}", "Subida +{0}"],
+  sig_down: ["Down {0}", "Падение {0}", "Падіння {0}", "Bajada {0}"],
+  sig_neu: ["Neutral", "Нейтрально", "Нейтрально", "Neutral"],
+  mentions: ["mentions: {0} (🟢{1} 🔴{2} ⚪{3}) · {4}", "упоминаний: {0} (🟢{1} 🔴{2} ⚪{3}) · {4}", "згадок: {0} (🟢{1} 🔴{2} ⚪{3}) · {4}", "menciones: {0} (🟢{1} 🔴{2} ⚪{3}) · {4}"],
+  market_top: ["Top 30 coins by market cap", "Топ-30 монет по капитализации", "Топ-30 монет за капіталізацією", "Top 30 monedas por capitalización"],
+  m_cap: ["Market cap", "Капитализация", "Капіталізація", "Capitalización"],
+  m_up: ["Gainers 24h", "Рост 24ч", "Зростання 24 год", "Subidas 24h"],
+  m_down: ["Losers 24h", "Падение 24ч", "Падіння 24 год", "Bajadas 24h"],
+  refresh_prices: ["Refresh prices", "Обновить цены", "Оновити ціни", "Actualizar precios"],
+  loading_prices: ["Loading prices…", "Загрузка цен…", "Завантаження цін…", "Cargando precios…"],
+  prices_err: ["Couldn't load prices. Try again later.", "Не удалось загрузить цены. Попробуй обновить чуть позже.", "Не вдалося завантажити ціни. Спробуй пізніше.", "No se pudieron cargar los precios. Inténtalo más tarde."],
+  no_data_short: ["No data.", "Нет данных.", "Немає даних.", "Sin datos."],
+  no_coins_short: ["No coins.", "Нет монет.", "Немає монет.", "Sin monedas."],
+  in_news: ["in news: {0} (🟢{1} 🔴{2})", "в новостях: {0} (🟢{1} 🔴{2})", "у новинах: {0} (🟢{1} 🔴{2})", "en noticias: {0} (🟢{1} 🔴{2})"],
+  not_in_news: ["not mentioned in news", "в новостях не упоминалась", "у новинах не згадувалась", "no aparece en noticias"],
+  fav_title: ["Favorite coins", "Избранные монеты", "Обрані монети", "Monedas favoritas"],
+  fav_help: ["Tap a coin to add or remove ★. Favorites can be filtered quickly on the Coins, News and Market screens.", "Нажми на монету, чтобы добавить в ★ или убрать. Избранные можно быстро фильтровать на экранах «Монеты», «Новости» и «Рынок».", "Натисни на монету, щоб додати до ★ або прибрати. Обрані можна швидко фільтрувати на екранах «Монети», «Новини» та «Ринок».", "Toca una moneda para añadirla o quitarla de ★. Puedes filtrar favoritas en Monedas, Noticias y Mercado."],
+  alerts_empty: ["Coins will appear once the bot saves the first news.", "Монеты появятся, когда бот сохранит первые новости.", "Монети з'являться, коли бот збереже перші новини.", "Las monedas aparecerán cuando el bot guarde las primeras noticias."],
+  tg_title: ["Get only these coins in Telegram", "Как получать в Telegram только эти монеты", "Як отримувати в Telegram лише ці монети", "Recibir solo estas monedas en Telegram"],
+  step1: ["Mark the coins you want with a star above.", "Отметь нужные монеты звёздочкой выше.", "Познач потрібні монети зірочкою вище.", "Marca con una estrella las monedas que quieras."],
+  step2: ["Tap “Copy line”.", "Нажми «Скопировать строку».", "Натисни «Скопіювати рядок».", "Pulsa «Copiar línea»."],
+  step3: ["Open bot.py, find the line WATCHLIST = [] and replace it with the copied one.", "Открой bot.py, найди строку WATCHLIST = [] и замени её скопированной.", "Відкрий bot.py, знайди рядок WATCHLIST = [] і заміни його скопійованим.", "Abre bot.py, busca la línea WATCHLIST = [] y reemplázala por la copiada."],
+  step4: ["Tap Commit changes twice.", "Нажми Commit changes два раза.", "Натисни Commit changes двічі.", "Pulsa Commit changes dos veces."],
+  copy_line: ["Copy line", "Скопировать строку", "Скопіювати рядок", "Copiar línea"],
+  copied: ["Copied ✓", "Скопировано ✓", "Скопійовано ✓", "Copiado ✓"],
+  copy_fail: ["Select the text and copy it manually", "Выдели текст и скопируй вручную", "Виділи текст і скопіюй вручну", "Selecciona el texto y cópialo a mano"],
+  open_botpy: ["Open bot.py", "Открыть bot.py", "Відкрити bot.py", "Abrir bot.py"],
+  mentions_short: ["mentions: {0}", "упоминаний: {0}", "згадок: {0}", "menciones: {0}"],
+  theme: ["Theme", "Тема", "Тема", "Tema"],
+  th_auto: ["Auto", "Авто", "Авто", "Auto"],
+  th_dark: ["Dark", "Тёмная", "Темна", "Oscuro"],
+  th_light: ["Light", "Светлая", "Світла", "Claro"],
+  th_ny: ["🎄 New Year", "🎄 Новогодняя", "🎄 Новорічна", "🎄 Año Nuevo"],
+  language: ["Language", "Язык", "Мова", "Idioma"],
+  default_period: ["Default period", "Период по умолчанию", "Період за замовчуванням", "Periodo predeterminado"],
+  snow: ["Snow ❄️", "Снег ❄️", "Сніг ❄️", "Nieve ❄️"],
+  on: ["On", "Вкл", "Увімк", "Sí"],
+  off: ["Off", "Выкл", "Вимк", "No"],
+  clear_fav: ["Clear favorites", "Очистить избранное", "Очистити обране", "Borrar favoritas"],
+  cleared: ["Cleared ✓", "Очищено ✓", "Очищено ✓", "Borrado ✓"],
+  about: ["About", "О странице", "Про сторінку", "Acerca de"],
+  about_updated: ["Data updated: {0}. News in database: {1}.", "Данные обновлены: {0}. Новостей в базе: {1}.", "Дані оновлено: {0}. Новин у базі: {1}.", "Datos actualizados: {0}. Noticias en la base: {1}."],
+  about_none: ["Data hasn't loaded yet.", "Данные ещё не загружены.", "Дані ще не завантажено.", "Los datos aún no se han cargado."],
+  repo_link: ["Repository on GitHub", "Репозиторий на GitHub", "Репозиторій на GitHub", "Repositorio en GitHub"]
+};
+const LI = Object.fromEntries(LANGS.map((l, i) => [l[0], i]));
+
 const CONF = {low: 1, medium: 2, high: 3};
 const STABLE = new Set(["USDT","USDC","DAI","FDUSD","TUSD","USDE","PYUSD","USDD","BUSD"]);
-const PERIODS = [["24h","24 часа",86400],["7d","7 дней",604800],["all","Всё",0]];
-const DIRS = [["all","Все"],["up","Рост"],["down","Падение"],["neutral","Нейтрально"]];
-const CONFS = [[1,"Любая"],[2,"Средняя+"],[3,"Высокая"]];
-const SORTS = [["signal","По сигналу (рост → падение)"],["mentions","По числу упоминаний"],["recent","По времени"],["change","По изменению за 24ч"],["alpha","По алфавиту"]];
+const PERIODS = [["24h","p24",86400],["7d","p7",604800],["all","pall",0]];
+const DIRS = [["all","d_all"],["up","d_up"],["down","d_down"],["neutral","d_neu"]];
+const CONFS = [[1,"c_any"],[2,"c_med"],[3,"c_high"]];
+const SORTS = [["signal","sort_signal"],["mentions","sort_mentions"],["recent","sort_recent"],["change","sort_change"],["alpha","sort_alpha"]];
 const dirIcon = {up: "🟢 ↑", down: "🔴 ↓", neutral: "⚪ →"};
 const dirCls = {up: "up", down: "down", neutral: "neu"};
 
 let ITEMS = [], UPDATED = null, MARKET = null, MARKET_ERR = false, MARKET_LOADING = false;
 
 /* ---------- настройки (хранятся на телефоне) ---------- */
-const DEF = {period: "7d", hideStable: true, theme: "auto", fav: []};
+const DEF = {lang: "en", period: "7d", hideStable: true, theme: "auto", snow: true, fav: []};
 function lsGet() { try { return {...DEF, ...JSON.parse(localStorage.getItem("cn_settings") || "{}")}; } catch (e) { return {...DEF}; } }
 function lsSet() { try { localStorage.setItem("cn_settings", JSON.stringify(ST)); } catch (e) { /* нет доступа к памяти */ } }
 let ST = lsGet();
+if (!(ST.lang in LI)) ST.lang = "en";
 const F = {period: ST.period, dir: "all", conf: 1, q: "", sort: "signal", asc: false, ticker: null, onlyFav: false, open: false};
 
-function applyTheme() {
-  const r = document.documentElement;
-  if (ST.theme === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", ST.theme);
+function t(key, ...args) {
+  const arr = TR[key];
+  const s = (arr && (arr[LI[ST.lang]] || arr[0])) || key;
+  return s.replace(/\{(\d+)\}/g, (m, i) => (args[i] == null ? "" : args[i]));
 }
+const loc = () => LANGS[LI[ST.lang]][2];
+const sumOf = it => ST.lang === "ru" ? (it.summary || it.summary_en || "") : (it.summary_en || it.summary || "");
+const reasonOf = c => ST.lang === "ru" ? (c.r || c.re || "") : (c.re || c.r || "");
 
-/* ---------- помощники ---------- */
 const $ = id => document.getElementById(id);
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -108,18 +234,34 @@ function h(tag, attrs, ...kids) {
   for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
   return el;
 }
+
+function applySnow() {
+  const box = $("snow"); box.replaceChildren();
+  if (ST.theme !== "newyear" || !ST.snow) return;
+  for (let i = 0; i < 36; i++) {
+    const size = 2 + Math.random() * 4, dx = Math.round((Math.random() - 0.5) * 120);
+    box.append(h("i", {style: `left:${(Math.random() * 100).toFixed(1)}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;animation-duration:${(7 + Math.random() * 9).toFixed(1)}s;animation-delay:-${(Math.random() * 12).toFixed(1)}s;--dx:${dx}px`}));
+  }
+}
+function applyTheme() {
+  const r = document.documentElement;
+  if (ST.theme === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", ST.theme);
+  r.lang = ST.lang;
+  applySnow();
+}
+
 function fmtPrice(p) {
   if (p == null) return "";
-  if (p >= 1000) return "$" + Math.round(p).toLocaleString("ru-RU");
+  if (p >= 1000) return "$" + Math.round(p).toLocaleString(loc());
   if (p >= 1) return "$" + p.toFixed(2);
   return "$" + p.toFixed(4);
 }
 function fmtCh(c) { return c == null ? "" : (c > 0 ? "+" : "") + c.toFixed(1) + "%"; }
 function ago(ts) {
   const s = Math.max(0, (Date.now() - ts * 1000) / 1000);
-  if (s < 3600) return Math.max(1, Math.round(s / 60)) + " мин назад";
-  if (s < 86400) return Math.round(s / 3600) + " ч назад";
-  return Math.round(s / 86400) + " дн назад";
+  if (s < 3600) return t("ago_min", Math.max(1, Math.round(s / 60)));
+  if (s < 86400) return t("ago_h", Math.round(s / 3600));
+  return t("ago_d", Math.round(s / 86400));
 }
 function repoInfo() {
   const host = location.hostname || "";
@@ -129,9 +271,9 @@ function repoInfo() {
   }
   return null;
 }
-const isFav = t => ST.fav.includes(t);
-function toggleFav(t) {
-  ST.fav = isFav(t) ? ST.fav.filter(x => x !== t) : [...ST.fav, t].sort();
+const isFav = x => ST.fav.includes(x);
+function toggleFav(x) {
+  ST.fav = isFav(x) ? ST.fav.filter(y => y !== x) : [...ST.fav, x].sort();
   lsSet();
 }
 
@@ -187,9 +329,9 @@ const app = $("app");
 const cur = () => ((location.hash || "#home").slice(1) || "home");
 function go(name) { location.hash = name; }
 function topbar(title) { return h("div", {class: "top"}, h("button", {class: "back", onclick: () => go("home")}, "‹"), h("h2", null, title)); }
-function foot() { return h("div", {class: "foot"}, "Это оценки нейросети по заголовкам, не финансовый совет. Прогнозы неточные."); }
-function star(t, after) {
-  const b = h("button", {class: "star" + (isFav(t) ? " on" : ""), onclick: e => { e.stopPropagation(); toggleFav(t); b.className = "star" + (isFav(t) ? " on" : ""); b.textContent = isFav(t) ? "★" : "☆"; if (after) after(); }}, isFav(t) ? "★" : "☆");
+function foot() { return h("div", {class: "foot"}, t("foot")); }
+function star(x, after) {
+  const b = h("button", {class: "star" + (isFav(x) ? " on" : ""), onclick: e => { e.stopPropagation(); toggleFav(x); b.className = "star" + (isFav(x) ? " on" : ""); b.textContent = isFav(x) ? "★" : "☆"; if (after) after(); }}, isFav(x) ? "★" : "☆");
   return b;
 }
 
@@ -208,21 +350,21 @@ function makeSeg(options, get, set, after) {
 function makeFilters(withSort, refresh) {
   const segs = [];
   const add = (label, options, get, set) => { const s = makeSeg(options, get, set, refresh); segs.push(s); return h("div", {class: "grp"}, h("label", null, label), s.el); };
-  const q = h("input", {placeholder: "например, BTC", autocomplete: "off", autocapitalize: "characters", value: F.q});
+  const q = h("input", {placeholder: t("search_ph"), autocomplete: "off", autocapitalize: "characters", value: F.q});
   q.addEventListener("input", e => { F.q = e.target.value; refresh(); });
-  const sortSel = h("select", null, SORTS.map(([v, l]) => h("option", {value: v}, l)));
+  const sortSel = h("select", null, SORTS.map(([v, k]) => h("option", {value: v}, t(k))));
   sortSel.value = F.sort;
   sortSel.addEventListener("change", e => { F.sort = e.target.value; refresh(); });
-  const asc = h("button", {onclick: () => { F.asc = !F.asc; asc.textContent = F.asc ? "↑ по возрастанию" : "↓ по убыванию"; refresh(); }}, F.asc ? "↑ по возрастанию" : "↓ по убыванию");
+  const asc = h("button", {onclick: () => { F.asc = !F.asc; asc.textContent = F.asc ? t("asc") : t("desc"); refresh(); }}, F.asc ? t("asc") : t("desc"));
   const box = h("details", null,
-    h("summary", null, "Фильтры и сортировка"),
-    h("div", {class: "grp"}, h("label", null, "Поиск по тикеру"), q),
-    add("Период", PERIODS.map(p => [p[0], p[1]]), () => F.period, v => { F.period = v; }),
-    add("Направление", DIRS, () => F.dir, v => { F.dir = v; }),
-    add("Уверенность оценки", CONFS, () => F.conf, v => { F.conf = v; }),
-    add("Монеты", [[false, "Все"], [true, "★ Избранные"]], () => F.onlyFav, v => { F.onlyFav = v; }),
-    add("Стейблкоины (USDT, USDC…)", [[true, "Скрыть"], [false, "Показать"]], () => ST.hideStable, v => { ST.hideStable = v; lsSet(); }),
-    withSort ? h("div", {class: "grp"}, h("label", null, "Сортировка монет"), h("div", {class: "row"}, sortSel, asc)) : null);
+    h("summary", null, t("filters_title")),
+    h("div", {class: "grp"}, h("label", null, t("search_label")), q),
+    add(t("period"), PERIODS.map(p => [p[0], t(p[1])]), () => F.period, v => { F.period = v; }),
+    add(t("direction"), DIRS.map(d => [d[0], t(d[1])]), () => F.dir, v => { F.dir = v; }),
+    add(t("confidence"), CONFS.map(c => [c[0], t(c[1])]), () => F.conf, v => { F.conf = v; }),
+    add(t("coins_label"), [[false, t("all_coins")], [true, t("favs")]], () => F.onlyFav, v => { F.onlyFav = v; }),
+    add(t("stable_label"), [[true, t("hide")], [false, t("show")]], () => ST.hideStable, v => { ST.hideStable = v; lsSet(); }),
+    withSort ? h("div", {class: "grp"}, h("label", null, t("sort_label")), h("div", {class: "row"}, sortSel, asc)) : null);
   if (F.open) box.setAttribute("open", "");
   box.addEventListener("toggle", () => { F.open = box.open; });
   return {el: box, sync: () => segs.forEach(s => s.sync())};
@@ -232,34 +374,45 @@ function activeBar(refresh) {
   const box = h("div");
   return {el: box, sync() {
     box.replaceChildren();
-    if (F.ticker) box.append(h("div", {class: "bar"}, h("span", null, "Монета: ", h("b", null, F.ticker)),
-      h("button", {onclick: () => { F.ticker = null; refresh(); }}, "Показать все ✕")));
+    if (F.ticker) box.append(h("div", {class: "bar"}, h("span", null, t("coin_prefix") + " ", h("b", null, F.ticker)),
+      h("button", {onclick: () => { F.ticker = null; refresh(); }}, t("show_all"))));
   }};
 }
 
 /* ---------- экраны ---------- */
+function langSelect() {
+  const s = h("select", null, LANGS.map(l => h("option", {value: l[0]}, l[1])));
+  s.value = ST.lang;
+  s.addEventListener("change", e => { ST.lang = e.target.value; lsSet(); applyTheme(); render(); });
+  return s;
+}
+
 function renderHome() {
   F.ticker = null; F.onlyFav = false;
+  const ny = ST.theme === "newyear";
   const age = UPDATED ? (Date.now() - Date.parse(UPDATED)) / 1000 : null;
-  const badge = age == null ? h("span", {class: "badge bad"}, "Нет данных")
-    : age < 7200 ? h("span", {class: "badge"}, "Система активна")
-    : h("span", {class: "badge warn"}, "Данные устарели: " + ago(Date.parse(UPDATED) / 1000));
-  const tile = (ic, title, sub, to, cls) => h("div", {class: "tile " + (cls || ""), onclick: () => go(to)}, h("div", {class: "ic"}, ic), h("b", null, title), h("span", null, sub));
+  const badge = age == null ? h("span", {class: "badge bad"}, t("status_none"))
+    : age < 7200 ? h("span", {class: "badge"}, t("status_active"))
+    : h("span", {class: "badge warn"}, t("status_stale", ago(Date.parse(UPDATED) / 1000)));
+  const tile = (ic, k, to, cls) => h("div", {class: "tile " + (cls || ""), onclick: () => go(to)}, h("div", {class: "ic"}, ic), h("b", null, t("tile_" + k)), h("span", null, t("tile_" + k + "_sub")));
   const tickers = new Set(); ITEMS.forEach(it => it.coins.forEach(c => tickers.add(c.t)));
   app.replaceChildren(
     h("div", {class: "hero"},
-      h("div", {class: "brand"}, h("div", {class: "logo"}, "₿"),
+      ny ? h("div", {class: "garland"}, "🎄 ✨ 🎁 ✨ 🎄") : null,
+      h("div", {class: "herotop"}, langSelect()),
+      h("div", {class: "brand"}, h("div", {class: "logo"}, ny ? "🎄" : "₿"),
         h("div", null, h("h1", null, "CRYPTO NEWS"), h("div", {class: "sub"}, "Market intelligence"), badge)),
+      ny ? h("div", {class: "nybanner"}, t("ny_banner")) : null,
       h("hr"),
-      h("h3", null, "Добро пожаловать!"),
-      h("div", {class: "muted"}, "Твой персональный источник новостей криптовалютного рынка."),
+      h("h3", null, t("welcome")),
+      h("div", {class: "muted"}, t("welcome_sub")),
       h("div", {class: "tiles"},
-        tile("📰", "Новости", "Последние события", "news"),
-        tile("📈", "Рынок", "Обзор крипторынка", "market"),
-        tile("₿", "Монеты", "BTC, ETH, альткоины", "coins"),
-        tile("🔔", "Уведомления", "Избранные монеты", "alerts"),
-        tile("⚙️", "Настройки", "Тема и параметры", "settings", "wide")),
-      h("div", {class: "stats"}, UPDATED ? `Новостей в базе: ${ITEMS.length} · монет: ${tickers.size} · обновлено ${ago(Date.parse(UPDATED) / 1000)}` : "Данные загружаются…")),
+        tile("📰", "news", "news"),
+        tile("📈", "market", "market"),
+        tile("₿", "coins", "coins"),
+        tile("🔔", "alerts", "alerts"),
+        tile("⚙️", "settings", "settings", "wide")),
+      h("div", {class: "stats"}, UPDATED ? t("stats", ITEMS.length, tickers.size, ago(Date.parse(UPDATED) / 1000)) : t("stats_loading"))),
     foot());
 }
 
@@ -269,19 +422,19 @@ function renderCoinsScreen() {
     fl.sync(); ab.sync(); list.replaceChildren();
     const ms = mentions();
     const coins = sortCoins(aggregate(ms));
-    if (!ITEMS.length) return list.append(h("div", {class: "empty"}, "Пока нет данных. Бот сохранит новости при ближайших запусках."));
-    if (!coins.length) return list.append(h("div", {class: "empty"}, "Нет монет под выбранные фильтры."));
+    if (!ITEMS.length) return list.append(h("div", {class: "empty"}, t("no_data")));
+    if (!coins.length) return list.append(h("div", {class: "empty"}, t("no_coins")));
     for (const a of coins) {
-      const sig = a.score > 0 ? ["up", "Рост +" + a.score] : a.score < 0 ? ["down", "Падение " + a.score] : ["neu", "Нейтрально"];
+      const sig = a.score > 0 ? ["up", t("sig_up", a.score)] : a.score < 0 ? ["down", t("sig_down", a.score)] : ["neu", t("sig_neu")];
       list.append(h("div", {class: "card coin", onclick: () => { F.ticker = a.t; go("news"); }},
         h("div", null,
           h("div", null, star(a.t, null), h("span", {class: "tk"}, a.t), " ", h("span", {class: sig[0]}, sig[1])),
-          h("div", {class: "muted"}, `упоминаний: ${a.n} (🟢${a.up} 🔴${a.down} ⚪${a.neu}) · ${ago(a.last)}`)),
+          h("div", {class: "muted"}, t("mentions", a.n, a.up, a.down, a.neu, ago(a.last)))),
         h("div", {class: "right"}, h("div", null, fmtPrice(a.p) || "—"), a.ch != null ? h("div", {class: a.ch >= 0 ? "up" : "down"}, fmtCh(a.ch)) : null)));
     }
   }
   fl = makeFilters(true, refresh);
-  app.replaceChildren(topbar("Монеты"), fl.el, ab.el, list, foot());
+  app.replaceChildren(topbar(t("tile_coins")), fl.el, ab.el, list, foot());
   refresh();
 }
 
@@ -293,21 +446,21 @@ function renderNewsScreen() {
     const byItem = new Map();
     for (const m of ms) { if (!byItem.has(m.item.id)) byItem.set(m.item.id, {item: m.item, coins: []}); byItem.get(m.item.id).coins.push(m); }
     const items = [...byItem.values()].sort((a, b) => b.item.ts.localeCompare(a.item.ts));
-    if (!ITEMS.length) return list.append(h("div", {class: "empty"}, "Пока нет данных. Бот сохранит новости при ближайших запусках."));
-    if (!items.length) return list.append(h("div", {class: "empty"}, "Нет новостей под выбранные фильтры."));
+    if (!ITEMS.length) return list.append(h("div", {class: "empty"}, t("no_data")));
+    if (!items.length) return list.append(h("div", {class: "empty"}, t("no_news")));
     for (const g of items) {
-      const it = g.item, ts = Date.parse(it.ts) / 1000;
+      const it = g.item, ts = Date.parse(it.ts) / 1000, sm = sumOf(it);
       list.append(h("div", {class: "card news"},
         h("a", {href: it.link, target: "_blank", rel: "noopener"}, it.title),
         h("div", {class: "muted"}, `${it.src} · ${ago(ts)}`),
-        it.summary ? h("p", {class: "reason"}, it.summary) : null,
+        sm ? h("p", {class: "reason"}, sm) : null,
         h("div", {class: "chips"}, g.coins.map(c => h("span", {class: "chip " + dirCls[c.d], onclick: () => { F.ticker = c.t; refresh(); }},
-          `${dirIcon[c.d] || ""} ${c.t} · ${c.c}` + (c.p != null ? ` · ${fmtPrice(c.p)}` + (c.ch != null ? ` (${fmtCh(c.ch)})` : "") : "")))),
-        g.coins.slice(0, 4).map(c => c.r ? h("p", {class: "reason"}, c.t + ": " + c.r) : null)));
+          `${dirIcon[c.d] || ""} ${c.t} · ${t("conf_" + c.c)}` + (c.p != null ? ` · ${fmtPrice(c.p)}` + (c.ch != null ? ` (${fmtCh(c.ch)})` : "") : "")))),
+        g.coins.slice(0, 4).map(c => reasonOf(c) ? h("p", {class: "reason"}, c.t + ": " + reasonOf(c)) : null)));
     }
   }
   fl = makeFilters(false, refresh);
-  app.replaceChildren(topbar("Новости"), fl.el, ab.el, list, foot());
+  app.replaceChildren(topbar(t("tile_news")), fl.el, ab.el, list, foot());
   refresh();
 }
 
@@ -324,30 +477,30 @@ async function loadMarket() {
 }
 function renderMarketScreen() {
   const list = h("div");
-  const sortSeg = makeSeg([["cap", "Капитализация"], ["up", "Рост 24ч"], ["down", "Падение 24ч"]], () => M.sort, v => { M.sort = v; }, draw);
-  const favSeg = makeSeg([[false, "Все"], [true, "★ Избранные"]], () => M.fav, v => { M.fav = v; }, draw);
+  const sortSeg = makeSeg([["cap", t("m_cap")], ["up", t("m_up")], ["down", t("m_down")]], () => M.sort, v => { M.sort = v; }, draw);
+  const favSeg = makeSeg([[false, t("all_coins")], [true, t("favs")]], () => M.fav, v => { M.fav = v; }, draw);
   const sigMap = new Map(aggregate(mentions({period: ST.period, dir: "all", conf: 1, q: "", ticker: null, onlyFav: false}, false)).map(a => [a.t, a]));
   function draw() {
     list.replaceChildren();
-    if (MARKET_LOADING && !MARKET) return list.append(h("div", {class: "empty"}, "Загрузка цен…"));
-    if (!MARKET) return list.append(h("div", {class: "empty"}, MARKET_ERR ? "Не удалось загрузить цены. Попробуй обновить чуть позже." : "Нет данных."));
+    if (MARKET_LOADING && !MARKET) return list.append(h("div", {class: "empty"}, t("loading_prices")));
+    if (!MARKET) return list.append(h("div", {class: "empty"}, MARKET_ERR ? t("prices_err") : t("no_data_short")));
     let rows = MARKET.map(c => ({t: String(c.symbol).toUpperCase(), name: c.name, p: c.current_price, ch: c.price_change_percentage_24h, rank: c.market_cap_rank}));
     if (M.fav) rows = rows.filter(r => isFav(r.t));
     if (M.sort === "up") rows.sort((a, b) => (b.ch ?? -Infinity) - (a.ch ?? -Infinity));
     if (M.sort === "down") rows.sort((a, b) => (a.ch ?? Infinity) - (b.ch ?? Infinity));
-    if (!rows.length) return list.append(h("div", {class: "empty"}, "Нет монет."));
+    if (!rows.length) return list.append(h("div", {class: "empty"}, t("no_coins_short")));
     for (const r of rows) {
       const a = sigMap.get(r.t);
       list.append(h("div", {class: "card coin", onclick: () => { if (a) { F.ticker = r.t; go("news"); } }},
         h("div", null,
           h("div", null, star(r.t, null), h("span", {class: "tk"}, r.t), " ", h("span", {class: "muted"}, r.name)),
-          h("div", {class: "muted"}, a ? `в новостях: ${a.n} (🟢${a.up} 🔴${a.down})` : "в новостях не упоминалась")),
+          h("div", {class: "muted"}, a ? t("in_news", a.n, a.up, a.down) : t("not_in_news"))),
         h("div", {class: "right"}, h("div", null, fmtPrice(r.p)), r.ch != null ? h("div", {class: r.ch >= 0 ? "up" : "down"}, fmtCh(r.ch)) : null)));
     }
   }
-  const refreshBtn = h("button", {onclick: async () => { MARKET_LOADING = true; draw(); MARKET_LOADING = false; await loadMarket(); draw(); }}, "Обновить цены");
-  app.replaceChildren(topbar("Рынок"),
-    h("div", {class: "grp"}, h("label", {class: "muted"}, "Топ-30 монет по капитализации"), sortSeg.el),
+  const refreshBtn = h("button", {onclick: async () => { MARKET_LOADING = true; draw(); MARKET_LOADING = false; await loadMarket(); draw(); }}, t("refresh_prices"));
+  app.replaceChildren(topbar(t("tile_market")),
+    h("div", {class: "grp"}, h("label", {class: "muted"}, t("market_top")), sortSeg.el),
     h("div", {class: "grp"}, favSeg.el), h("div", {class: "grp"}, refreshBtn), h("div", {class: "grp"}, list), foot());
   draw();
   if (!MARKET) loadMarket().then(() => { if (cur() === "market") draw(); });
@@ -356,51 +509,52 @@ function renderMarketScreen() {
 function renderAlertsScreen() {
   const code = h("code");
   const listBox = h("div");
-  function line() { return "WATCHLIST = [" + ST.fav.map(t => `"${t}"`).join(", ") + "]"; }
+  function line() { return "WATCHLIST = [" + ST.fav.map(x => `"${x}"`).join(", ") + "]"; }
   function draw() {
     code.textContent = line();
     listBox.replaceChildren();
     const tick = aggregate(mentions({period: "all", dir: "all", conf: 1, q: "", ticker: null, onlyFav: false}, false)).sort((a, b) => b.n - a.n);
-    const names = new Set(tick.map(a => a.t)); ST.fav.forEach(t => { if (!names.has(t)) tick.push({t, n: 0}); });
-    if (!tick.length) return listBox.append(h("div", {class: "empty"}, "Монеты появятся, когда бот сохранит первые новости."));
+    const names = new Set(tick.map(a => a.t)); ST.fav.forEach(x => { if (!names.has(x)) tick.push({t: x, n: 0}); });
+    if (!tick.length) return listBox.append(h("div", {class: "empty"}, t("alerts_empty")));
     for (const a of tick) listBox.append(h("div", {class: "card coin", onclick: () => { toggleFav(a.t); draw(); }},
       h("div", null, h("span", {class: "star" + (isFav(a.t) ? " on" : "")}, isFav(a.t) ? "★" : "☆"), h("span", {class: "tk"}, a.t)),
-      h("div", {class: "muted right"}, a.n ? `упоминаний: ${a.n}` : "")));
+      h("div", {class: "muted right"}, a.n ? t("mentions_short", a.n) : "")));
   }
   const info = repoInfo();
   const editUrl = info ? `https://github.com/${info.user}/${info.repo}/edit/main/bot.py` : "https://github.com";
-  const copyBtn = h("button", {class: "btn", onclick: async () => { try { await navigator.clipboard.writeText(line()); copyBtn.textContent = "Скопировано ✓"; } catch (e) { copyBtn.textContent = "Выдели текст и скопируй вручную"; } }}, "Скопировать строку");
-  app.replaceChildren(topbar("Уведомления"),
-    h("div", {class: "card"}, h("b", null, "Избранные монеты"),
-      h("p", {class: "muted"}, "Нажми на монету, чтобы добавить в ★ или убрать. Избранные можно быстро фильтровать на экранах «Монеты», «Новости» и «Рынок»."),
+  const copyBtn = h("button", {class: "btn", onclick: async () => { try { await navigator.clipboard.writeText(line()); copyBtn.textContent = t("copied"); } catch (e) { copyBtn.textContent = t("copy_fail"); } }}, t("copy_line"));
+  app.replaceChildren(topbar(t("tile_alerts")),
+    h("div", {class: "card"}, h("b", null, t("fav_title")),
+      h("p", {class: "muted"}, t("fav_help")),
       listBox),
-    h("div", {class: "card"}, h("b", null, "Как получать в Telegram только эти монеты"),
-      h("ol", null,
-        h("li", null, "Отметь нужные монеты звёздочкой выше."),
-        h("li", null, "Нажми «Скопировать строку»."),
-        h("li", null, "Открой bot.py, найди строку WATCHLIST = [] и замени её скопированной."),
-        h("li", null, "Нажми Commit changes два раза.")),
-      code, copyBtn, " ", h("a", {class: "btn", href: editUrl, target: "_blank", rel: "noopener"}, "Открыть bot.py")),
+    h("div", {class: "card"}, h("b", null, t("tg_title")),
+      h("ol", null, h("li", null, t("step1")), h("li", null, t("step2")), h("li", null, t("step3")), h("li", null, t("step4"))),
+      code, copyBtn, " ", h("a", {class: "btn", href: editUrl, target: "_blank", rel: "noopener"}, t("open_botpy"))),
     foot());
   draw();
 }
 
 function renderSettingsScreen() {
-  const mk = (options, get, set) => makeSeg(options, get, v => { set(v); lsSet(); applyTheme(); }, () => {});
-  const per = mk(PERIODS.map(p => [p[0], p[1]]), () => ST.period, v => { ST.period = v; F.period = v; });
-  const stable = mk([[true, "Скрыть"], [false, "Показать"]], () => ST.hideStable, v => { ST.hideStable = v; });
-  const theme = mk([["auto", "Авто"], ["dark", "Тёмная"], ["light", "Светлая"]], () => ST.theme, v => { ST.theme = v; });
+  const mk = (options, get, set, after) => makeSeg(options, get, v => { set(v); lsSet(); applyTheme(); }, after || (() => {}));
+  const rer = () => render();
+  const lang = mk(LANGS.map(l => [l[0], l[1]]), () => ST.lang, v => { ST.lang = v; }, rer);
+  const theme = mk([["auto", t("th_auto")], ["dark", t("th_dark")], ["light", t("th_light")], ["newyear", t("th_ny")]], () => ST.theme, v => { ST.theme = v; }, rer);
+  const snow = mk([[true, t("on")], [false, t("off")]], () => ST.snow, v => { ST.snow = v; });
+  const per = mk(PERIODS.map(p => [p[0], t(p[1])]), () => ST.period, v => { ST.period = v; F.period = v; });
+  const stable = mk([[true, t("hide")], [false, t("show")]], () => ST.hideStable, v => { ST.hideStable = v; });
   const info = repoInfo();
-  const clearFav = h("button", {onclick: () => { ST.fav = []; lsSet(); clearFav.textContent = "Очищено ✓"; }}, "Очистить избранное");
-  app.replaceChildren(topbar("Настройки"),
+  const clearFav = h("button", {onclick: () => { ST.fav = []; lsSet(); clearFav.textContent = t("cleared"); }}, t("clear_fav"));
+  app.replaceChildren(topbar(t("tile_settings")),
     h("div", {class: "card"},
-      h("div", {class: "grp"}, h("label", {class: "muted"}, "Тема"), theme.el),
-      h("div", {class: "grp"}, h("label", {class: "muted"}, "Период по умолчанию"), per.el),
-      h("div", {class: "grp"}, h("label", {class: "muted"}, "Стейблкоины (USDT, USDC…)"), stable.el),
+      h("div", {class: "grp"}, h("label", {class: "muted"}, t("language")), lang.el),
+      h("div", {class: "grp"}, h("label", {class: "muted"}, t("theme")), theme.el),
+      ST.theme === "newyear" ? h("div", {class: "grp"}, h("label", {class: "muted"}, t("snow")), snow.el) : null,
+      h("div", {class: "grp"}, h("label", {class: "muted"}, t("default_period")), per.el),
+      h("div", {class: "grp"}, h("label", {class: "muted"}, t("stable_label")), stable.el),
       h("div", {class: "grp"}, clearFav)),
-    h("div", {class: "card"}, h("b", null, "О странице"),
-      h("p", {class: "muted"}, UPDATED ? `Данные обновлены: ${new Date(UPDATED).toLocaleString("ru-RU")}. Новостей в базе: ${ITEMS.length}.` : "Данные ещё не загружены."),
-      info ? h("a", {class: "btn", href: `https://github.com/${info.user}/${info.repo}`, target: "_blank", rel: "noopener"}, "Репозиторий на GitHub") : null),
+    h("div", {class: "card"}, h("b", null, t("about")),
+      h("p", {class: "muted"}, UPDATED ? t("about_updated", new Date(UPDATED).toLocaleString(loc()), ITEMS.length) : t("about_none")),
+      info ? h("a", {class: "btn", href: `https://github.com/${info.user}/${info.repo}`, target: "_blank", rel: "noopener"}, t("repo_link")) : null),
     foot());
 }
 
