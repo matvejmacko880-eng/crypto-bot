@@ -24,6 +24,8 @@ WATCHLIST = []  # только эти монеты, например ["BTC", "ET
 IGNORE = {"USDT", "USDC", "DAI", "FDUSD", "TUSD", "USDE", "PYUSD"}  # монеты, которые не показывать
 MIN_CONFIDENCE = "medium"  # "low" = всё, "medium" = средняя и высокая, "high" = только высокая
 SKIP_NEUTRAL = True  # не показывать монеты со стрелкой «→» (без влияния на цену)
+TG_LANG = "ru"  # язык сообщений в Telegram: "ru" или "en"
+MIN_IMPORTANCE = "low"  # в Telegram: "low" = все новости, "medium" = важные и выше, "high" = только самые важные
 # ------------------------------------------------------
 
 CG = "https://api.coingecko.com/api/v3"
@@ -38,7 +40,24 @@ KNOWN_IDS = {
     "LDO": "lido-dao", "AAVE": "aave", "MKR": "maker", "CRV": "curve-dao-token",
 }
 CONF = {"low": 1, "medium": 2, "high": 3}
+IMP = {"low": 1, "medium": 2, "high": 3}
+CATS = {  # категория: (значок, English, Русский)
+    "regulation": ("🏛", "Regulation", "Регулирование"),
+    "institutional": ("🏦", "Institutional / ETF", "Институционалы / ETF"),
+    "markets": ("📈", "Markets", "Рынок"),
+    "security": ("🛡", "Security / hacks", "Безопасность / взломы"),
+    "defi": ("🧩", "DeFi", "DeFi"),
+    "stablecoins": ("💵", "Stablecoins", "Стейблкоины"),
+    "exchanges": ("🔁", "Exchanges", "Биржи"),
+    "tech": ("⚙️", "Technology", "Технологии"),
+    "macro": ("🌍", "Macro / politics", "Макро / политика"),
+    "other": ("📰", "Other", "Другое"),
+}
 _ids = dict(KNOWN_IDS)
+LABELS = {
+    "ru": {"src": "Источник", "disc": "Это не финансовый совет, прогноз неточный.", "h24": "за 24ч"},
+    "en": {"src": "Source", "disc": "Not financial advice. Forecasts are inaccurate.", "h24": "24h"},
+}
 
 FEEDS = [
     "https://cointelegraph.com/rss",
@@ -53,16 +72,37 @@ KEEP_NEWS = 500
 UA = "Mozilla/5.0 (compatible; CryptoNewsBot/1.0)"
 MANUAL = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
 
-PROMPT = """Ты крипто-аналитик. По новости определи, какие монеты она может
-сдвинуть в цене в ближайшие часы/дни. Ответь ТОЛЬКО JSON без markdown:
+PROMPT = """You are a crypto analyst. Decide which coins this news may move in the next hours or days.
+Reply with ONLY JSON, no markdown:
 {"relevant": true/false,
- "summary": "1 предложение по-русски",
+ "summary_en": "1 sentence in English",
+ "summary_ru": "1 предложение по-русски",
+ "category": "regulation|institutional|markets|security|defi|stablecoins|exchanges|tech|macro|other",
+ "importance": "low|medium|high",
  "coins": [{"ticker": "BTC", "direction": "up|down|neutral",
-            "confidence": "low|medium|high", "reason": "коротко по-русски"}]}
-Если новость не влияет на рынок, поставь relevant=false.
+            "confidence": "low|medium|high",
+            "reason_en": "short, in English",
+            "reason_ru": "коротко по-русски"}]}
+If the news does not affect the market, set relevant=false.
+importance: high = can move the whole market or a top coin right now, medium = notable, low = minor.
 
-Заголовок: %s
-Текст: %s"""
+Title: %s
+Text: %s"""
+
+
+def pick(d: dict, base: str, lang: str) -> str:
+    """Берёт текст нужного языка, если его нет: английский, русский или старое поле."""
+    return d.get(f"{base}_{lang}") or d.get(f"{base}_en") or d.get(f"{base}_ru") or d.get(base, "")
+
+
+def norm_cat(a: dict) -> str:
+    c = str(a.get("category", "")).lower().strip()
+    return c if c in CATS else "other"
+
+
+def norm_imp(a: dict) -> str:
+    i = str(a.get("importance", "")).lower().strip()
+    return i if i in IMP else "low"
 
 
 def pick_model() -> str:
@@ -97,6 +137,7 @@ def analyze(title: str, text: str) -> dict:
         "messages": [{"role": "user", "content": PROMPT % (title, text[:1500])}],
         "response_format": {"type": "json_object"},
         "temperature": 0.2,
+        "max_tokens": 1200,
     }
     r = requests.post(url, headers=headers, json=body, timeout=60)
     if r.status_code == 400:  # некоторые модели не умеют JSON-режим
@@ -201,7 +242,8 @@ def news_record(uid, e, host, a, coins, prices) -> dict:
             "t": c["ticker"],
             "d": c.get("direction", "neutral"),
             "c": c.get("confidence", "low"),
-            "r": c.get("reason", ""),
+            "r": c.get("reason_ru") or c.get("reason", ""),
+            "re": c.get("reason_en", ""),
             "p": p[0] if p else None,
             "ch": round(p[1], 2) if p and p[1] is not None else None,
         })
@@ -211,7 +253,10 @@ def news_record(uid, e, host, a, coins, prices) -> dict:
         "title": e.title,
         "link": e.link,
         "src": host,
-        "summary": a.get("summary", ""),
+        "summary": a.get("summary_ru") or a.get("summary", ""),
+        "summary_en": a.get("summary_en", ""),
+        "cat": norm_cat(a),
+        "imp": norm_imp(a),
         "coins": out,
     }
 
@@ -248,8 +293,11 @@ def send(text: str):
 
 
 def format_msg(entry, a: dict, prices: dict) -> str:
+    L = LABELS.get(TG_LANG, LABELS["en"])
     icon = {"up": "🟢 ↑", "down": "🔴 ↓", "neutral": "⚪ →"}
-    lines = [f"📰 <b>{html.escape(entry.title)}</b>", html.escape(a["summary"]), ""]
+    emoji, cat_en, cat_ru = CATS[norm_cat(a)]
+    tag = f"{emoji} {cat_ru if TG_LANG == 'ru' else cat_en}" + (" · 🔥" if norm_imp(a) == "high" else "")
+    lines = [f"📰 <b>{html.escape(entry.title)}</b>", tag, html.escape(pick(a, "summary", TG_LANG)), ""]
     for c in a["coins"]:
         t = c["ticker"]
         price = ""
@@ -257,15 +305,15 @@ def format_msg(entry, a: dict, prices: dict) -> str:
             p, ch = prices[t]
             price = f" · {fmt_price(p)}"
             if ch is not None:
-                price += f" ({ch:+.1f}% за 24ч)"
+                price += f" ({ch:+.1f}% {L['h24']})"
         lines.append(
             f"{icon.get(c['direction'], '⚪')} <b>{html.escape(t)}</b>{price}\n"
-            f"   {c['confidence']}: {html.escape(c['reason'])}"
+            f"   {c['confidence']}: {html.escape(pick(c, 'reason', TG_LANG))}"
         )
     lines += [
         "",
-        f'<a href="{html.escape(entry.link)}">Источник</a>',
-        "<i>Это не финансовый совет, прогноз неточный.</i>",
+        f'<a href="{html.escape(entry.link)}">{L["src"]}</a>',
+        f"<i>{L['disc']}</i>",
     ]
     return "\n".join(lines)
 
@@ -310,7 +358,7 @@ def main():
                 if coins and uid not in db_ids:  # в историю идут ВСЕ монеты
                     db.append(news_record(uid, e, host, a, coins, prices))
                 shown = filter_coins(list(coins))  # в Telegram только подходящие под фильтры
-                if shown:
+                if shown and IMP[norm_imp(a)] >= IMP[MIN_IMPORTANCE]:
                     send(format_msg(e, {**a, "coins": shown}, prices))
                     sent += 1
                 else:
