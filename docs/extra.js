@@ -306,3 +306,84 @@
   };
   if (cur() === "home") render();
 })();
+
+/* ---------- этап 2б: умная лента (категории, важность, главное за сутки) ---------- */
+(function () {
+  if (typeof SCREENS === "undefined" || typeof h !== "function" || typeof TR === "undefined") return;
+
+  Object.assign(TR, {
+    cat_label: ["Category", "Категория"], cat_all: ["All", "Все"],
+    cat_regulation: ["Regulation", "Регулирование"], cat_institutional: ["Institutional / ETF", "Институционалы / ETF"],
+    cat_markets: ["Markets", "Рынок"], cat_security: ["Security / hacks", "Безопасность / взломы"],
+    cat_defi: ["DeFi", "DeFi"], cat_stablecoins: ["Stablecoins", "Стейблкоины"], cat_exchanges: ["Exchanges", "Биржи"],
+    cat_tech: ["Technology", "Технологии"], cat_macro: ["Macro / politics", "Макро / политика"], cat_other: ["Other", "Другое"],
+    imp_only: ["🔥 Important only", "🔥 Только важные"], top_stories: ["🔥 Top stories, 24h", "🔥 Главное за 24ч"]
+  });
+  const CATS = ["regulation", "institutional", "markets", "security", "defi", "stablecoins", "exchanges", "tech", "macro", "other"];
+  const ICON = {regulation: "🏛", institutional: "🏦", markets: "📈", security: "🛡", defi: "🧩", stablecoins: "💵", exchanges: "🔁", tech: "⚙️", macro: "🌍", other: "📰"};
+  F.cat = "all"; F.impOnly = false;
+  const catOf = it => CATS.includes(it.cat) ? it.cat : "other";
+  const isImp = it => it.imp === "high" || it.imp === "medium";
+
+  function renderNews2() {
+    const list = h("div"), chips = h("div"), top = h("div");
+    const ab = activeBar(refresh); let fl;
+    function card(g) {
+      const it = g.item, ts = Date.parse(it.ts) / 1000, sm = sumOf(it), c = catOf(it);
+      return h("div", {class: "card news"},
+        h("a", {href: it.link, target: "_blank", rel: "noopener"}, it.title),
+        h("div", {class: "muted"}, `${ICON[c]} ${t("cat_" + c)}${it.imp === "high" ? " · 🔥" : ""} · ${it.src} · ${ago(ts)}`),
+        sm ? h("p", {class: "reason"}, sm) : null,
+        h("div", {class: "chips"}, g.coins.map(m => h("span", {class: "chip " + dirCls[m.d], onclick: () => { F.ticker = m.t; refresh(); }},
+          `${dirIcon[m.d] || ""} ${m.t} · ${t("conf_" + m.c)}` + (m.p != null ? ` · ${fmtPrice(m.p)}` + (m.ch != null ? ` (${fmtCh(m.ch)})` : "") : "")))),
+        g.coins.slice(0, 4).map(m => reasonOf(m) ? h("p", {class: "reason"}, m.t + ": " + reasonOf(m)) : null));
+    }
+    function refresh() {
+      fl.sync(); ab.sync(); list.replaceChildren(); chips.replaceChildren(); top.replaceChildren();
+      const byItem = new Map();
+      for (const m of mentions()) { if (!byItem.has(m.item.id)) byItem.set(m.item.id, {item: m.item, coins: []}); byItem.get(m.item.id).coins.push(m); }
+      const all = [...byItem.values()].sort((a, b) => b.item.ts.localeCompare(a.item.ts));
+      if (!ITEMS.length) return list.append(h("div", {class: "empty"}, t("no_data")));
+      /* чипы категорий со счётчиками */
+      const counts = {};
+      for (const g of all) counts[catOf(g.item)] = (counts[catOf(g.item)] || 0) + 1;
+      if (F.cat !== "all" && !counts[F.cat]) F.cat = "all";
+      const mkChip = (key, label, n) => h("button", {class: F.cat === key ? "on" : "", onclick: () => { F.cat = key; refresh(); }}, `${label} · ${n}`);
+      chips.append(h("div", {class: "grp"}, h("label", {class: "muted"}, t("cat_label")),
+        h("div", {class: "seg"}, mkChip("all", t("cat_all"), all.length),
+          CATS.filter(k => counts[k]).map(k => mkChip(k, `${ICON[k]} ${t("cat_" + k)}`, counts[k])),
+          h("button", {class: F.impOnly ? "on" : "", onclick: () => { F.impOnly = !F.impOnly; refresh(); }}, t("imp_only")))));
+      /* главное за 24 часа (показываем сверху и не повторяем ниже) */
+      let best = [];
+      if (F.cat === "all" && !F.impOnly && !F.ticker) {
+        const dayAgo = Date.now() / 1000 - 86400;
+        best = all.filter(g => g.item.imp === "high" && Date.parse(g.item.ts) / 1000 >= dayAgo).slice(0, 3);
+        if (best.length) top.append(h("h4", {style: "margin:14px 0 8px"}, t("top_stories")), ...best.map(card));
+      }
+      const skip = new Set(best);
+      const shown = all.filter(g => !skip.has(g) && (F.cat === "all" || catOf(g.item) === F.cat) && (!F.impOnly || isImp(g.item)));
+      if (!shown.length && !best.length) return list.append(h("div", {class: "empty"}, t("no_news")));
+      for (const g of shown) list.append(card(g));
+    }
+    fl = makeFilters(false, refresh);
+    app.replaceChildren(topbar(t("tile_news")), fl.el, ab.el, chips, top, list, foot());
+    refresh();
+  }
+  SCREENS.news = renderNews2;
+
+  const homeBefore = SCREENS.home;
+  SCREENS.home = function () { F.cat = "all"; F.impOnly = false; homeBefore(); };
+  if (cur() === "news") render();
+})();
+
+/* ---------- подключение будущих модулей (создаются как отдельные файлы) ---------- */
+(function () {
+  ["stage3.js"].forEach(src => {
+    try {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onerror = () => {};
+      (document.body || document.documentElement).append(s);
+    } catch (e) { /* модуль не подключился, остальное работает */ }
+  });
+})();
